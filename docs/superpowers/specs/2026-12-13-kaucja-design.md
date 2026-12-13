@@ -360,3 +360,58 @@ its proposer, until a second user confirms it on site. After that it is public.
 2. The exact statutory article for the 200 m² obligation, and the current GIOŚ complaint channel.
 3. Official deposit amounts per packaging type.
 4. Final app name: "Butelkomat" is taken and "Kaucja" alone may be weak as a brand.
+
+## 11. Amendments after project research (2026-12-13, decided by the developer)
+
+These override the earlier sections where they conflict.
+
+1. **Positioning (§1).** Butelkomat and Botlo already show crowd status, and Butelkomat needs a
+   Google login to report. Kaucja's difference is:
+   - an *honest* status: age, count of distinct people, 2-hour expiry, the "wcześniej" line
+   - reporting with no account, checked against the user's location
+   - the jar
+   - the complaint helper
+2. **Where the status rule lives (§6.1).** The rule is written once in Kotlin: `StatusRule` in
+   `:core:domain`, test-first, owned by the developer.
+   - The server returns the raw reports from the last 2 hours, with per-response reporter numbers
+     instead of user ids. Users who tripped the abuse limits are already filtered out.
+   - The client derives newest-wins, the count, the earlier line and the expiry.
+   - There is no SQL copy. The "only working" filter is applied on the client.
+3. **"none" reports (§6.1).** "No machine here" is a flag stored in its own table, not a status
+   report.
+4. **Confirming a point (§6.2).** A private suggestion goes public when a second user adds the same
+   chain within 30 m of it.
+5. **Complaint helper (§6.5).** It routes to the **WIOŚ of the shop's voivodeship** (16
+   inspectorates, each point stores its voivodeship), not to a single GIOŚ page.
+   - **Pre-check questions:** is the shop over 200 m² (yes / no / don't know), and which packaging
+     was refused?
+   - **Small shops:** shops of 200 m² or less must still take back reusable glass
+     (art. 44 ust. 1 pkt 2).
+   - **Reasons:**
+     - machine broken and staff refused manual return
+     - return refused
+     - voucher instead of cash
+     - **receipt demanded** (none is needed: art. 40g ust. 1 pkt 4)
+   - **Citation:** art. 44 ust. 2 of the Act of 13 June 2013 (Dz. U. z 2026 r. poz. 619). The
+     cash rule is shown as ministry (MKiŚ) guidance, without an article number.
+   - **Disclaimer:** "Not a government app."
+   - **Sending:** the app copies the text and opens the WIOŚ page or a `mailto:` link. It never
+     sends anything itself.
+6. **Additions to v1.0:**
+   - chain filter
+   - "navigate" hand-off through a `geo:` intent
+   - a "your rights here" card on broken or full points
+   - a quiet last-known hint on unknown points ("ostatnio: działał · 5 godz. temu"); the 2-hour
+     rule is unchanged
+   - a foreground "Jesteś przy … — jak automat?" prompt when the user is near a point
+7. **Deposit amounts verified** (Dz.U. 2024 poz. 1046):
+   - plastic up to 3 l: 0,50 zł
+   - can up to 1 l: 0,50 zł
+   - reusable glass up to 1.5 l: 1,00 zł
+
+   Packaging types are kept as data.
+8. **Privacy hardening.**
+   - No client read access to raw report rows.
+   - A retention job anonymises or deletes old reports.
+   - Coordinates are sent only in POST bodies.
+   - Precise location is requested at report time.
