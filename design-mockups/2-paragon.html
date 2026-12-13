@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paragon — kierunek 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --desk: #2F3B4A;
+    --paper: #FBF8F1;
+    --paper-2: #F2EDE1;
+    --ink: #1B1B1F;
+    --ink-soft: #5C5A55;
+    --stamp-ok: #1D5FBF;
+    --stamp-full: #A45F00;
+    --stamp-broken: #C9302C;
+    --stamp-unknown: #6E6B66;
+    --hl: #FFE36E;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); background: var(--desk); display: grid; place-items: center; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; background: var(--paper-2);
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 0 10px #111; display: flex; flex-direction: column; }
+  @media (max-width: 500px) { body { display: block; } .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; } }
+
+  header { padding: 54px 22px 10px; }
+  .brand { font-family: "Instrument Serif", serif; font-size: 40px; line-height: 1; letter-spacing: -.01em; }
+  .brand i { color: var(--stamp-broken); }
+  .tagline { font-size: 12px; color: var(--ink-soft); margin-top: 4px; text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ticket tabs */
+  .tickets { display: flex; gap: 6px; padding: 12px 22px 0; }
+  .ticket { flex: 1; min-height: 44px; border: 1.5px dashed var(--ink); background: transparent; font: inherit; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em; cursor: pointer; color: var(--ink); border-radius: 4px; transition: background .2s, transform .2s; }
+  .ticket.active { background: var(--ink); color: var(--paper); border-style: solid; transform: rotate(-1.2deg); }
+
+  .screen { flex: 1; overflow-y: auto; padding: 14px 16px 30px; display: none; }
+  .screen.active { display: block; }
+
+  /* receipt */
+  .receipt { background: var(--paper); padding: 22px 18px 26px; position: relative; filter: drop-shadow(0 6px 10px rgba(0,0,0,.12));
+    --zig: linear-gradient(-45deg, transparent 8px, var(--paper) 0) 0 0/16px 16px, linear-gradient(45deg, transparent 8px, var(--paper) 0) 0 0/16px 16px;
+    animation: feed .8s cubic-bezier(.2,.8,.2,1) both; transform-origin: top; }
+  .receipt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+    background: linear-gradient(-45deg, transparent 7px, var(--paper) 0), linear-gradient(45deg, transparent 7px, var(--paper) 0);
+    background-size: 14px 14px; background-position: left bottom; }
+  @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
+  .center { text-align: center; }
+  .rule { border: 0; border-top: 1.5px dashed var(--ink-soft); margin: 12px 0; }
+  .small { font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+
+  .gridmap { position: relative; height: 210px; margin: 8px 0 4px; border: 1.5px solid var(--ink);
+    background-image: radial-gradient(var(--ink-soft) 1px, transparent 1.2px); background-size: 14px 14px; }
+  .gridmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dot { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; cursor: pointer; padding: 0; }
+  .dot span { display: grid; place-items: center; width: 30px; height: 30px; margin: 7px; border-radius: 50%; border: 2px solid currentColor; font-weight: 700; font-size: 13px; background: var(--paper); }
+  .dot.pulse span { animation: ring 1.8s ease-out infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 currentColor; } 70%,100% { box-shadow: 0 0 0 12px transparent; } }
+  .attr { position: absolute; right: 4px; bottom: 2px; font-size: 9px; background: var(--paper); padding: 0 4px; }
+
+  .line { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px dotted #BDB7AA;
+    width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .line .no { font-weight: 700; }
+  .line .nm { font-weight: 700; font-size: 14px; }
+  .line .ad { font-size: 11px; color: var(--ink-soft); }
+  .line .st { justify-self: end; }
+  .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; border: 2px solid currentColor; padding: 2px 6px; border-radius: 3px; transform: rotate(-4deg); display: inline-block; }
+  .c-ok { color: var(--stamp-ok); } .c-full { color: var(--stamp-full); } .c-broken { color: var(--stamp-broken); } .c-unknown { color: var(--stamp-unknown); }
+
+  /* detail */
+  .detail { display: none; }
+  .detail.show { display: block; }
+  .bigname { font-family: "Instrument Serif", serif; font-size: 34px; line-height: 1.05; margin: 2px 0; }
+  .stamp-zone { position: relative; height: 110px; display: grid; place-items: center; }
+  .stamp { font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .08em;
+    border: 4px double currentColor; padding: 8px 16px; border-radius: 6px; transform: rotate(-8deg); opacity: .9;
+    mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.7) 75%, #000 90%); }
+  .stamp.thump { animation: thump .45s cubic-bezier(.2,.9,.3,1.3); }
+  @keyframes thump { 0% { transform: rotate(-8deg) scale(2.4); opacity: 0; } 60% { transform: rotate(-8deg) scale(.92); opacity: 1; } 100% { transform: rotate(-8deg) scale(1); } }
+  .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .rb { min-height: 52px; font: inherit; font-weight: 700; font-size: 13px; text-transform: uppercase; background: var(--paper); border: 2px solid currentColor; border-radius: 4px; cursor: pointer; transition: transform .1s; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .rb:active { transform: scale(.96); }
+  .rb svg { width: 18px; height: 18px; }
+  .back { margin-top: 14px; min-height: 44px; width: 100%; background: none; border: 0; font: inherit; text-decoration: underline; cursor: pointer; color: var(--ink); }
+
+  /* counter */
+  .items { min-height: 120px; }
+  .item { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; animation: print .35s steps(6) both; }
+  @keyframes print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .sum { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+  .sum b { font-family: "Instrument Serif", serif; font-size: 46px; font-weight: 400; }
+  .sum b.bump { animation: bump .3s ease-out; }
+  @keyframes bump { 50% { background: var(--hl); } }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .key { min-height: 64px; background: var(--ink); color: var(--paper); border: 0; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 0 #000; transition: transform .08s, box-shadow .08s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .key small { font-weight: 400; font-size: 11px; opacity: .8; }
+  .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+  .tear { width: 100%; margin-top: 10px; min-height: 52px; background: none; border: 2px dashed var(--ink); font: inherit; font-weight: 700; text-transform: uppercase; cursor: pointer; border-radius: 6px; color: var(--ink); }
+  .receipt.torn { animation: tearoff .6s ease-in forwards; }
+  @keyframes tearoff { to { transform: translateY(-40px) rotate(-6deg); opacity: 0; } }
+
+  textarea { width: 100%; min-height: 150px; font: inherit; font-size: 13px; border: 1.5px solid var(--ink); background: var(--paper-2); padding: 10px; color: var(--ink); resize: vertical; }
+  label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; display: block; margin: 10px 0 4px; }
+  input { width: 100%; min-height: 46px; font: inherit; border: 1.5px solid var(--ink); background: var(--paper-2); padding: 0 10px; color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--stamp-ok); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="brand">Para<i>gon</i></div>
+    <div class="tagline">Kaucja · stan automatów z okolicy</div>
+  </header>
+  <nav class="tickets" aria-label="Nawigacja">
+    <button class="ticket active" data-to="s-map">Okolica</button>
+    <button class="ticket" data-to="s-count">Moja kaucja</button>
+    <button class="ticket" data-to="s-claim">Reklamacja</button>
+  </nav>
+
+  <section class="screen active" id="s-map">
+    <div class="receipt" id="r-list">
+      <div class="center small">Wydruk z 13.12.2026 · 17:42</div>
+      <div class="center" style="font-family:'Instrument Serif',serif;font-size:26px;margin-top:4px">Automaty w promieniu 1,5 km</div>
+      <div class="gridmap" role="img" aria-label="Mapa punktów">
+        <svg viewBox="0 0 320 210" aria-hidden="true">
+          <path d="M0 70 H320 M0 150 H320 M90 0 V210 M220 0 V210" stroke="#1B1B1F" stroke-width="5" opacity=".18"/>
+          <path d="M160 105 m-6 0 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0" fill="#1B1B1F"/>
+          <text x="172" y="100" font-size="10" font-family="IBM Plex Mono">TY</text>
+        </svg>
+        <button class="dot c-ok pulse" style="left:30%;top:30%" data-i="0" aria-label="1 Biedronka, działa"><span>1</span></button>
+        <button class="dot c-full" style="left:72%;top:42%" data-i="1" aria-label="2 Lidl, pełny"><span>2</span></button>
+        <button class="dot c-broken" style="left:20%;top:80%" data-i="2" aria-label="3 Żabka, nie działa"><span>3</span></button>
+        <button class="dot c-unknown" style="left:84%;top:82%" data-i="3" aria-label="4 Kaufland, brak danych"><span>4</span></button>
+        <span class="attr">© OpenStreetMap</span>
+      </div>
+      <hr class="rule">
+      <div id="lines"></div>
+      <hr class="rule">
+      <div class="center small">Stan potwierdzają sąsiedzi · dane z ostatnich 2 godz.</div>
+    </div>
+
+    <div class="receipt detail" id="r-detail">
+      <div class="small">Punkt nr <span id="d-no"></span></div>
+      <div class="bigname" id="d-name"></div>
+      <div class="small" id="d-addr"></div>
+      <hr class="rule">
+      <div class="stamp-zone"><div class="stamp" id="d-stamp"></div></div>
+      <div class="center small" id="d-when"></div>
+      <hr class="rule">
+      <div class="small" style="margin-bottom:4px">Byłeś tam? Przybij pieczątkę:</div>
+      <div class="row-btns">
+        <button class="rb c-ok" data-s="ok"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9l4 4 8-8" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>Działa</button>
+        <button class="rb c-full" data-s="full"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2"/></svg>Pełny</button>
+        <button class="rb c-broken" data-s="broken"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.4"/></svg>Nie działa</button>
+        <button class="rb c-unknown" data-s="unknown"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10" stroke="currentColor" stroke-width="2.4"/></svg>Brak autom.</button>
+      </div>
+      <button class="back" id="back">← wróć do listy</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-count">
+    <div class="receipt" id="r-count">
+      <div class="center small">Paragon kaucyjny · dom</div>
+      <hr class="rule">
+      <div class="items" id="items"><div class="center small" id="empty" style="padding-top:40px">— brak pozycji —</div></div>
+      <hr class="rule">
+      <div class="sum"><span>RAZEM DO ODZYSKANIA</span><b id="sum">0,00</b></div>
+    </div>
+    <div class="keys">
+      <button class="key" data-n="Butelka PET" data-v="0.5">PET<small>0,50 zł</small></button>
+      <button class="key" data-n="Puszka" data-v="0.5">PUSZKA<small>0,50 zł</small></button>
+      <button class="key" data-n="Szkło zwrotne" data-v="1">SZKŁO<small>1,00 zł</small></button>
+    </div>
+    <button class="tear" id="tear">Oddane — oderwij paragon</button>
+  </section>
+
+  <section class="screen" id="s-claim">
+    <div class="receipt">
+      <div class="bigname">Odmówili zwrotu?</div>
+      <div class="small" style="margin-top:6px">Sklep &gt; 200 m² ma obowiązek przyjąć opakowanie.</div>
+      <label for="cs">Sklep i adres</label><input id="cs" value="Lidl, ul. Puławska 140">
+      <label for="ct">Treść skargi do GIOŚ</label>
+      <textarea id="ct">Dnia 13.12.2026 r. w sklepie Lidl przy ul. Puławskiej 140 w Warszawie odmówiono mi przyjęcia opakowań objętych systemem kaucyjnym. Automat był nieczynny, a obsługa nie przyjęła opakowań ręcznie…</textarea>
+      <div class="row-btns" style="grid-template-columns:1fr"><button class="rb c-ok">Kopiuj i otwórz formularz GIOŚ</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const LABEL = { ok: 'Działa', full: 'Pełny', broken: 'Nie działa', unknown: 'Brak danych' };
+const points = [
+  { name: 'Biedronka', addr: 'ul. Wilanowska 12 · 180 m', s: 'ok', when: 'potwierdzone 6 min temu przez 4 osoby' },
+  { name: 'Lidl', addr: 'ul. Puławska 140 · 450 m', s: 'full', when: 'zgłoszone 15 min temu przez 2 osoby' },
+  { name: 'Żabka', addr: 'ul. Dolna 3 · 620 m', s: 'broken', when: 'zgłoszone 40 min temu przez 1 osobę' },
+  { name: 'Kaufland', addr: 'al. KEN 36 · 1,1 km', s: 'unknown', when: 'brak zgłoszeń od 3 godzin' }
+];
+let cur = 0;
+const $ = id => document.getElementById(id);
+function renderList() {
+  $('lines').innerHTML = points.map((p, i) => `<button class="line" data-i="${i}"><span class="no">${i + 1}</span><span><div class="nm">${p.name}</div><div class="ad">${p.addr}</div></span><span class="st"><span class="tag c-${p.s}">${LABEL[p.s]}</span></span></button>`).join('');
+  document.querySelectorAll('.line').forEach(l => l.onclick = () => openDetail(+l.dataset.i));
+  document.querySelectorAll('.dot').forEach((d, i) => { d.className = `dot c-${points[i].s}${points[i].s === 'ok' ? ' pulse' : ''}`; d.setAttribute('aria-label', `${i + 1} ${points[i].name}, ${LABEL[points[i].s]}`); });
+}
+function setStamp(s, animate) {
+  const st = $('d-stamp'); st.className = `stamp c-${s}`; st.textContent = LABEL[s];
+  if (animate) { void st.offsetWidth; st.classList.add('thump'); }
+}
+function openDetail(i) {
+  cur = i; const p = points[i];
+  $('d-no').textContent = i + 1; $('d-name').textContent = p.name; $('d-addr').textContent = p.addr; $('d-when').textContent = p.when;
+  setStamp(p.s, false);
+  $('r-list').style.display = 'none'; const d = $('r-detail'); d.classList.add('show'); d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+}
+$('back').onclick = () => { $('r-detail').classList.remove('show'); const l = $('r-list'); l.style.display = ''; l.style.animation = 'none'; void l.offsetWidth; l.style.animation = ''; renderList(); };
+document.querySelectorAll('.dot').forEach(d => d.onclick = () => openDetail(+d.dataset.i));
+document.querySelectorAll('#r-detail .rb').forEach(b => b.onclick = () => {
+  points[cur].s = b.dataset.s; points[cur].when = 'przybite przez Ciebie przed chwilą · dzięki!';
+  setStamp(b.dataset.s, true); $('d-when').textContent = points[cur].when;
+  if (navigator.vibrate) navigator.vibrate(30);
+});
+document.querySelectorAll('.ticket').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.ticket').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === t.dataset.to));
+});
+let sum = 0;
+const fmt = v => v.toFixed(2).replace('.', ',');
+document.querySelectorAll('.key').forEach(k => k.onclick = () => {
+  $('empty')?.remove();
+  sum += +k.dataset.v;
+  $('items').insertAdjacentHTML('beforeend', `<div class="item"><span>${k.dataset.n}</span><span>${fmt(+k.dataset.v)}</span></div>`);
+  const s = $('sum'); s.textContent = fmt(sum); s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump');
+});
+$('tear').onclick = () => {
+  const r = $('r-count'); r.classList.add('torn');
+  setTimeout(() => {
+    sum = 0; $('items').innerHTML = '<div class="center small" id="empty" style="padding-top:40px">— brak pozycji —</div>'; $('sum').textContent = '0,00';
+    r.classList.remove('torn'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+  }, 620);
+};
+renderList();
+</script>
+</body>
+</html>

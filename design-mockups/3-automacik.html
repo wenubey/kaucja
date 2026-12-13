@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Automacik — kierunek 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #14213D;
+    --night-2: #1E2F55;
+    --chalk: #F4F1EA;
+    --sun: #FFC93C;
+    --led-ok: #5BE37D;
+    --led-full: #FFB020;
+    --led-broken: #FF5A4E;
+    --led-unknown: #8C96AA;
+    --body-ok: #2E9E5B; --body-full: #D98A00; --body-broken: #D23A30; --body-unknown: #6A7488;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Familjen Grotesk", system-ui, sans-serif; color: var(--chalk); background: #0B1224; display: grid; place-items: center; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; background: var(--night);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 10px #000; display: flex; flex-direction: column; }
+  @media (max-width: 500px) { body { display: block; background: var(--night); } .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; } }
+  .screen { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 56px 0 120px; display: none; }
+  .screen.active { display: block; }
+  .pad { padding: 0 22px; }
+  .led { font-family: "VT323", monospace; }
+  h1 { margin: 0; font-size: 32px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--sun); }
+  .sub { color: #B9C2D6; margin: 8px 0 0; font-size: 15px; }
+
+  /* machine carousel */
+  .rail { display: flex; gap: 14px; overflow-x: auto; padding: 26px 22px 10px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .rail::-webkit-scrollbar { display: none; }
+  .mcard { scroll-snap-align: start; flex: none; width: 178px; background: var(--night-2); border-radius: 26px; padding: 14px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    animation: slidein .5s cubic-bezier(.2,.9,.3,1.2) both; transition: transform .15s; }
+  .mcard:nth-child(2) { animation-delay: .08s; } .mcard:nth-child(3) { animation-delay: .16s; } .mcard:nth-child(4) { animation-delay: .24s; }
+  @keyframes slidein { from { transform: translateX(60px); opacity: 0; } }
+  .mcard:active { transform: scale(.96); }
+  .mcard .nm { font-weight: 700; font-size: 17px; margin-top: 10px; }
+  .mcard .mt { font-size: 13px; color: #B9C2D6; }
+  .state { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-family: "VT323", monospace; font-size: 20px; line-height: 1; }
+  .state i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* machine svg animations */
+  .machine { width: 100%; height: auto; display: block; }
+  .machine .face { transition: opacity .2s; }
+  .machine .blink { transform-box: fill-box; transform-origin: center; animation: mblink 3.4s infinite; }
+  @keyframes mblink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(.15); } }
+  .machine .z { animation: zz 2.4s ease-in-out infinite; }
+  @keyframes zz { 0% { opacity: 0; transform: translate(0,0); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(8px,-14px); } }
+  .machine.shake { animation: shake .45s ease-in-out; }
+  @keyframes shake { 20% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } 80% { transform: rotate(-1.5deg); } }
+  .machine.happy { animation: bounce .6s cubic-bezier(.3,1.8,.5,1); transform-origin: 50% 100%; }
+  @keyframes bounce { 40% { transform: scale(1.05, .93); } 70% { transform: scale(.97, 1.04) translateY(-6px); } }
+
+  .section { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 22px 8px; }
+  .section b { font-size: 18px; } .section span { color: #B9C2D6; font-size: 13px; }
+  .miniMap { margin: 0 22px; height: 150px; border-radius: 22px; background: var(--night-2); position: relative; overflow: hidden; }
+  .miniMap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .miniMap .attr { position: absolute; right: 8px; bottom: 6px; font-size: 10px; color: #B9C2D6; }
+
+  /* detail overlay */
+  .detail { position: absolute; inset: 0; background: var(--night); z-index: 6; padding: 54px 22px 30px; transform: translateY(100%); transition: transform .5s cubic-bezier(.2,1,.3,1); overflow-y: auto; }
+  .detail.show { transform: translateY(0); }
+  .close { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--night-2); color: var(--chalk); cursor: pointer; display: grid; place-items: center; }
+  .bigm { width: 210px; margin: 6px auto 0; position: relative; }
+  .drop { position: absolute; left: 50%; top: -70px; width: 26px; height: 52px; margin-left: -13px; opacity: 0; }
+  .drop.go { animation: dropin .75s cubic-bezier(.5,0,.8,.6) forwards; }
+  @keyframes dropin { 0% { opacity: 1; transform: translateY(0) rotate(0); } 70% { opacity: 1; transform: translateY(150px) rotate(90deg); } 100% { opacity: 0; transform: translateY(170px) rotate(90deg) scale(.4); } }
+  .screenTxt { text-align: center; font-family: "VT323", monospace; font-size: 30px; margin-top: 6px; }
+  .when { text-align: center; color: #B9C2D6; font-size: 14px; }
+  .feed { margin-top: 18px; font-weight: 700; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .fb { min-height: 60px; border-radius: 18px; border: 2px solid transparent; background: var(--night-2); color: var(--chalk); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; padding: 0 14px; transition: transform .12s, border-color .2s; }
+  .fb:active { transform: scale(.95); }
+  .fb i { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
+
+  /* jar */
+  .jarWrap { display: grid; place-items: center; margin: 18px 0 4px; position: relative; }
+  .display { font-family: "VT323", monospace; font-size: 64px; color: var(--sun); text-align: center; line-height: 1; letter-spacing: 2px; text-shadow: 0 0 18px rgba(255,201,60,.45); }
+  .coin { position: absolute; top: -10px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFE49A, var(--sun) 55%, #C98E00);
+    border: 2px solid #8A6100; font-family: "VT323", monospace; font-size: 15px; color: #5A3E00; display: grid; place-items: center; animation: coin .8s cubic-bezier(.5,0,.7,1) forwards; }
+  @keyframes coin { 0% { transform: translateY(-40px) rotateY(0); } 80% { transform: translateY(150px) rotateY(720deg); opacity: 1; } 100% { transform: translateY(160px) rotateY(720deg); opacity: 0; } }
+  .typeRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .tb { min-height: 86px; border-radius: 20px; border: 0; background: var(--night-2); color: var(--chalk); font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: transform .12s; }
+  .tb:active { transform: scale(.94); }
+  .tb svg { width: 26px; height: 40px; } .tb b { font-size: 14px; } .tb span { font-family: "VT323", monospace; font-size: 18px; color: var(--sun); }
+  .cta { width: 100%; min-height: 58px; border-radius: 18px; border: 0; background: var(--sun); color: var(--night); font: inherit; font-weight: 700; font-size: 17px; margin-top: 14px; cursor: pointer; }
+  .cta:active { transform: scale(.98); }
+  .claim { background: var(--night-2); border-radius: 22px; padding: 16px; margin-top: 16px; font-size: 14px; line-height: 1.5; }
+  .claim .led { color: var(--sun); font-size: 20px; }
+  input { width: 100%; min-height: 50px; border-radius: 14px; border: 2px solid #33456F; background: var(--night); color: var(--chalk); font: inherit; padding: 0 14px; margin-top: 6px; }
+  label { font-weight: 700; font-size: 14px; display: block; margin-top: 14px; }
+
+  .tabs { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; display: flex; gap: 6px; background: #0B1224; padding: 6px; border-radius: 99px; z-index: 5; }
+  .tab { min-width: 96px; min-height: 52px; border-radius: 99px; border: 0; background: none; color: #B9C2D6; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; transition: background .25s, color .25s; }
+  .tab.active { background: var(--sun); color: var(--night); }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <section class="screen active" id="s-home">
+    <div class="pad">
+      <h1>Który automat<br>ma dziś <em>humor</em>?</h1>
+      <p class="sub">Przesuń, wybierz, idź oddać butelki.</p>
+    </div>
+    <div class="rail" id="rail"></div>
+    <div class="section"><b>Na mapie</b><span>1,5 km wokół Ciebie</span></div>
+    <div class="miniMap" role="img" aria-label="Mapa okolicy">
+      <svg viewBox="0 0 346 150" aria-hidden="true" id="mm"></svg>
+      <span class="attr">© OpenStreetMap</span>
+    </div>
+  </section>
+
+  <section class="screen" id="s-jar">
+    <div class="pad">
+      <h1>Słoik <em>kaucji</em></h1>
+      <p class="sub">Wrzucaj, co stoi na balkonie.</p>
+      <div class="jarWrap" id="jarWrap">
+        <svg width="190" height="200" viewBox="0 0 190 200" aria-hidden="true">
+          <rect x="45" y="8" width="100" height="22" rx="8" fill="#33456F"/>
+          <path d="M35 40h120c10 0 16 8 16 18v116c0 12-8 20-20 20H39c-12 0-20-8-20-20V58c0-10 6-18 16-18z" fill="#1E2F55" stroke="#5B6E98" stroke-width="3"/>
+          <rect id="fill" x="22" y="194" width="146" height="0" rx="12" fill="#FFC93C" opacity=".85"/>
+          <path d="M40 60v90" stroke="#fff" stroke-opacity=".15" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="display" aria-live="polite"><span id="zl">0,00</span> ZŁ</div>
+      <div class="typeRow">
+        <button class="tb" data-v="0.5" data-l="0,50"><svg viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="0" width="8" height="5" rx="1.5" fill="#FF5A4E"/><path d="M9 5h8v4c0 2 6 4 6 10v16a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V19c0-6 6-8 6-10z" fill="#9FD8F2"/></svg><b>Plastik</b><span>0,50</span></button>
+        <button class="tb" data-v="0.5" data-l="0,50"><svg viewBox="0 0 26 40" aria-hidden="true"><rect x="3" y="4" width="20" height="34" rx="5" fill="#C9D1E0"/><rect x="3" y="14" width="20" height="12" fill="#FF5A4E"/></svg><b>Puszka</b><span>0,50</span></button>
+        <button class="tb" data-v="1" data-l="1,00"><svg viewBox="0 0 26 40" aria-hidden="true"><rect x="10" y="0" width="6" height="4" fill="#5BE37D"/><path d="M10 4h6v6c0 2 6 4 6 10v15a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V20c0-6 6-8 6-10z" fill="#3E8E5A"/></svg><b>Szkło</b><span>1,00</span></button>
+      </div>
+      <button class="cta" id="empty">Oddałem — opróżnij słoik</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-claim">
+    <div class="pad">
+      <h1>Automat padł,<br>kasa <em>odmawia</em>?</h1>
+      <p class="sub">Duży sklep (&gt; 200 m²) musi przyjąć opakowanie ręcznie.</p>
+      <label for="sh">Gdzie?</label><input id="sh" value="Żabka, ul. Dolna 3">
+      <div class="claim"><div class="led">&gt; GOTOWY TEKST SKARGI_</div>Dnia 13.12.2026 r. w sklepie przy ul. Dolnej 3 odmówiono przyjęcia opakowań objętych systemem kaucyjnym…</div>
+      <button class="cta">Kopiuj i otwórz GIOŚ</button>
+    </div>
+  </section>
+
+  <div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="d-name">
+    <button class="close" id="close" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <div class="bigm" id="bigm"></div>
+    <div class="screenTxt" id="d-state"></div>
+    <div style="text-align:center;font-weight:700;font-size:22px;margin-top:4px" id="d-name"></div>
+    <div class="when" id="d-when"></div>
+    <div class="feed">Co widzisz przy automacie?</div>
+    <div class="btns">
+      <button class="fb" data-s="ok" style="color:var(--led-ok)"><i style="background:var(--led-ok)"></i><span style="color:var(--chalk)">Działa</span></button>
+      <button class="fb" data-s="full" style="color:var(--led-full)"><i style="background:var(--led-full)"></i><span style="color:var(--chalk)">Pełny / kolejka</span></button>
+      <button class="fb" data-s="broken" style="color:var(--led-broken)"><i style="background:var(--led-broken)"></i><span style="color:var(--chalk)">Nie działa</span></button>
+      <button class="fb" data-s="unknown" style="color:var(--led-unknown)"><i style="background:var(--led-unknown)"></i><span style="color:var(--chalk)">Nie ma go</span></button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Nawigacja">
+    <button class="tab active" data-to="s-home">Automaty</button>
+    <button class="tab" data-to="s-jar">Słoik</button>
+    <button class="tab" data-to="s-claim">Skarga</button>
+  </nav>
+</div>
+
+<script>
+const LABEL = { ok: 'DZIAŁA', full: 'PEŁNY', broken: 'AWARIA', unknown: 'ŚPI?' };
+const LED = { ok: '#5BE37D', full: '#FFB020', broken: '#FF5A4E', unknown: '#8C96AA' };
+const BODY = { ok: '#2E9E5B', full: '#D98A00', broken: '#D23A30', unknown: '#6A7488' };
+const pts = [
+  { name: 'Biedronka', mt: 'Wilanowska 12 · 180 m', s: 'ok', when: '6 min temu · 4 osoby', x: 90, y: 50 },
+  { name: 'Lidl', mt: 'Puławska 140 · 450 m', s: 'full', when: '15 min temu · 2 osoby', x: 230, y: 70 },
+  { name: 'Żabka', mt: 'Dolna 3 · 620 m', s: 'broken', when: '40 min temu · 1 osoba', x: 60, y: 120 },
+  { name: 'Kaufland', mt: 'al. KEN 36 · 1,1 km', s: 'unknown', when: 'cisza od 3 godzin', x: 290, y: 118 }
+];
+function face(s) {
+  if (s === 'ok') return `<g class="face"><rect class="blink" x="34" y="34" width="8" height="10" rx="2" fill="${LED.ok}"/><rect class="blink" x="58" y="34" width="8" height="10" rx="2" fill="${LED.ok}"/><path d="M38 50q12 10 24 0" stroke="${LED.ok}" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+  if (s === 'full') return `<g class="face"><rect x="32" y="38" width="12" height="4" rx="2" fill="${LED.full}"/><rect x="56" y="38" width="12" height="4" rx="2" fill="${LED.full}"/><path d="M38 54h24" stroke="${LED.full}" stroke-width="4" stroke-linecap="round"/><circle cx="74" cy="30" r="3" fill="${LED.full}"/></g>`;
+  if (s === 'broken') return `<g class="face"><path d="M33 34l9 9M42 34l-9 9M57 34l9 9M66 34l-9 9" stroke="${LED.broken}" stroke-width="3.5" stroke-linecap="round"/><path d="M38 56q12-9 24 0" stroke="${LED.broken}" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+  return `<g class="face"><path d="M33 40h10M57 40h10" stroke="${LED.unknown}" stroke-width="4" stroke-linecap="round"/><path d="M44 54h12" stroke="${LED.unknown}" stroke-width="4" stroke-linecap="round"/><text class="z" x="72" y="28" font-family="VT323" font-size="16" fill="${LED.unknown}">z</text></g>`;
+}
+function machine(s, cls = '') {
+  return `<svg class="machine ${cls}" viewBox="0 0 100 150" aria-hidden="true">
+    <rect x="6" y="4" width="88" height="140" rx="16" fill="${BODY[s]}"/>
+    <rect x="6" y="4" width="88" height="14" rx="7" fill="#000" opacity=".12"/>
+    <rect x="18" y="18" width="64" height="50" rx="10" fill="#0B1224"/>
+    ${face(s)}
+    <rect x="30" y="80" width="40" height="10" rx="5" fill="#0B1224"/>
+    <rect x="18" y="100" width="28" height="10" rx="3" fill="#000" opacity=".2"/>
+    <rect x="54" y="100" width="28" height="30" rx="6" fill="#F4F1EA" opacity=".9"/>
+    <path d="M60 112h16M60 118h10" stroke="#14213D" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`;
+}
+const $ = id => document.getElementById(id);
+function render() {
+  $('rail').innerHTML = pts.map((p, i) => `<button class="mcard" data-i="${i}" aria-label="${p.name}, ${LABEL[p.s]}">${machine(p.s)}<div class="nm">${p.name}</div><div class="mt">${p.mt}</div><div class="state" style="color:${LED[p.s]}"><i style="background:${LED[p.s]}"></i>${LABEL[p.s]}</div></button>`).join('');
+  document.querySelectorAll('.mcard').forEach(c => c.onclick = () => open(+c.dataset.i));
+  $('mm').innerHTML = `<path d="M0 80 Q170 50 346 90 M120 0 L100 150 M250 0 L270 150" stroke="#33456F" stroke-width="10" fill="none"/>` +
+    pts.map(p => `<g><circle cx="${p.x}" cy="${p.y}" r="11" fill="${LED[p.s]}" opacity=".25"><animate attributeName="r" values="9;16;9" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${p.x}" cy="${p.y}" r="7" fill="${LED[p.s]}"/></g>`).join('') +
+    `<circle cx="170" cy="78" r="6" fill="#F4F1EA"/><text x="180" y="74" fill="#F4F1EA" font-size="11" font-family="Familjen Grotesk">Ty</text>`;
+}
+let cur = 0;
+function paintDetail(cls = '') {
+  const p = pts[cur];
+  $('bigm').innerHTML = machine(p.s, cls) + `<svg class="drop" id="drop" viewBox="0 0 26 52" aria-hidden="true"><rect x="9" y="0" width="8" height="6" rx="2" fill="#FF5A4E"/><path d="M9 6h8v5c0 2 7 5 7 12v22a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V23c0-7 7-10 7-12z" fill="#9FD8F2"/></svg>`;
+  $('d-state').textContent = LABEL[p.s]; $('d-state').style.color = LED[p.s];
+  $('d-name').textContent = p.name; $('d-when').textContent = `${p.mt} · ${p.when}`;
+}
+function open(i) { cur = i; paintDetail(); $('detail').classList.add('show'); }
+$('close').onclick = () => { $('detail').classList.remove('show'); render(); };
+document.querySelectorAll('.fb').forEach(b => b.onclick = () => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('drop').classList.add('go');
+  setTimeout(() => {
+    pts[cur].s = b.dataset.s; pts[cur].when = 'Ty, przed chwilą — dzięki!';
+    paintDetail(b.dataset.s === 'ok' ? 'happy' : 'shake');
+  }, reduce ? 0 : 620);
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === t.dataset.to));
+});
+let total = 0;
+const fmt = v => v.toFixed(2).replace('.', ',');
+function setFill() { const h = Math.min(150, total * 12); const f = $('fill'); f.setAttribute('height', h); f.setAttribute('y', 194 - h); }
+document.querySelectorAll('.tb').forEach(b => b.onclick = () => {
+  total += +b.dataset.v;
+  const c = document.createElement('div'); c.className = 'coin'; c.textContent = b.dataset.l; c.style.left = (80 + Math.random() * 30) + 'px';
+  $('jarWrap').appendChild(c); setTimeout(() => c.remove(), 820);
+  setTimeout(() => { $('zl').textContent = fmt(total); setFill(); }, 600);
+});
+$('empty').onclick = () => { total = 0; $('zl').textContent = '0,00'; setFill(); };
+render();
+</script>
+</body>
+</html>

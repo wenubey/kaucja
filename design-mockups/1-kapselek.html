@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kapselek — kierunek 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FFF4E2;
+    --paper: #FFFBF3;
+    --ink: #1E2A22;
+    --ink-soft: #55604F;
+    --bottle: #1F7A4D;
+    --bottle-deep: #135235;
+    --cap: #E2483D;
+    --sun: #F5B83D;
+    --sky: #BFE3E0;
+    --ok: #1F7A4D;
+    --full: #B86E00;
+    --broken: #C2362C;
+    --unknown: #7A7F76;
+    --line: #E9DCC3;
+    --radius: 26px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    color: var(--ink);
+    background: #2B3A30;
+    display: grid; place-items: center;
+  }
+  .phone {
+    width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
+    background: var(--cream); box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 0 0 10px #111;
+    display: flex; flex-direction: column;
+  }
+  @media (max-width: 500px) {
+    body { display: block; background: var(--cream); }
+    .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+  }
+  .screen { flex: 1; overflow-y: auto; padding: 54px 20px 110px; display: none; }
+  .screen.active { display: block; animation: rise .45s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 0; line-height: 1.05; }
+  .sub { color: var(--ink-soft); font-size: 15px; margin: 6px 0 0; }
+
+  /* mascot */
+  .hello { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+  .mascot { width: 74px; height: 96px; flex: none; transform-origin: 50% 100%; animation: idle 2.6s ease-in-out infinite; }
+  @keyframes idle { 0%,100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-4px); } }
+  .mascot .eye { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+  @keyframes blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  .mascot.cheer { animation: cheer .7s cubic-bezier(.3,1.6,.5,1) 2; }
+  @keyframes cheer { 0%,100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-22px) rotate(-8deg); } 70% { transform: translateY(-6px) rotate(6deg); } }
+  .mascot .capg { transform-box: fill-box; transform-origin: 50% 100%; }
+  .mascot.cheer .capg { animation: pop .7s ease-out 2; }
+  @keyframes pop { 40% { transform: translateY(-14px) rotate(25deg); } }
+
+  /* map */
+  .map {
+    position: relative; height: 270px; border-radius: var(--radius); overflow: hidden;
+    background: var(--sky); border: 3px solid var(--ink);
+  }
+  .map svg.streets { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pin {
+    position: absolute; width: 48px; height: 48px; border: 0; padding: 0; background: none; cursor: pointer;
+    transform: translate(-50%, -100%); transform-origin: 50% 100%;
+    animation: drop .6s cubic-bezier(.3,1.5,.5,1) both;
+  }
+  .pin:nth-of-type(2) { animation-delay: .1s; } .pin:nth-of-type(3) { animation-delay: .2s; } .pin:nth-of-type(4) { animation-delay: .3s; }
+  @keyframes drop { from { transform: translate(-50%, -260%); opacity: 0; } }
+  .pin:active { transform: translate(-50%, -100%) scale(.9); }
+  .pin.sel { animation: wiggle .5s ease-in-out; }
+  @keyframes wiggle { 25% { transform: translate(-50%, -100%) rotate(-12deg); } 75% { transform: translate(-50%, -100%) rotate(10deg); } }
+  .attr { position: absolute; right: 8px; bottom: 6px; font-size: 10px; background: rgba(255,251,243,.85); padding: 2px 6px; border-radius: 6px; }
+
+  .section-title { font-weight: 800; font-size: 18px; margin: 22px 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .section-title span { font-size: 13px; color: var(--ink-soft); font-weight: 500; }
+
+  .card {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit;
+    background: var(--paper); border: 2.5px solid var(--ink); border-radius: 20px; padding: 12px 14px; margin-bottom: 10px;
+    box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: transform .15s, box-shadow .15s;
+  }
+  .card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .card .name { font-weight: 700; font-size: 16px; }
+  .card .meta { font-size: 13px; color: var(--ink-soft); }
+  .card .dist { margin-left: auto; font-weight: 700; font-size: 14px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; padding: 4px 10px 4px 6px; border-radius: 99px; color: #fff; }
+  .badge svg { width: 16px; height: 16px; }
+  .b-ok { background: var(--ok); } .b-full { background: var(--full); } .b-broken { background: var(--broken); } .b-unknown { background: var(--unknown); }
+
+  /* sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(30,42,34,.35); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 5; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper);
+    border-radius: 30px 30px 0 0; border-top: 3px solid var(--ink); padding: 14px 20px 34px;
+    transform: translateY(105%); transition: transform .45s cubic-bezier(.2,1.2,.3,1);
+  }
+  .sheet.show { transform: translateY(0); }
+  .grab { width: 46px; height: 5px; border-radius: 5px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .sheet .when { color: var(--ink-soft); font-size: 14px; margin: 6px 0 16px; }
+  .ask { font-weight: 700; margin-bottom: 10px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice {
+    min-height: 64px; border-radius: 18px; border: 2.5px solid var(--ink); background: var(--cream); font: inherit; font-weight: 700; font-size: 15px;
+    display: flex; align-items: center; gap: 8px; padding: 0 12px; cursor: pointer; color: var(--ink);
+    box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s;
+  }
+  .choice:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .choice svg { width: 26px; height: 26px; flex: none; }
+  .thanks { display: none; text-align: center; padding: 10px 0 4px; }
+  .thanks.show { display: block; animation: rise .4s cubic-bezier(.2,.9,.3,1.4); }
+  .thanks b { font-size: 20px; display: block; }
+
+  /* confetti caps */
+  .cap-bit { position: absolute; width: 14px; height: 14px; border-radius: 50%; z-index: 9; pointer-events: none;
+    background: radial-gradient(circle at 35% 35%, #ff8a80, var(--cap) 60%); border: 2px dashed rgba(0,0,0,.25);
+    animation: fly 1s cubic-bezier(.2,.7,.4,1) forwards; }
+  @keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(540deg); opacity: 0; } }
+
+  /* counter */
+  .crate { margin: 18px 0; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); padding: 18px; position: relative; overflow: hidden; }
+  .crate .total { font-size: 54px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .crate .total small { font-size: 22px; }
+  .crate .note { color: var(--ink-soft); font-size: 14px; margin-top: 6px; }
+  .shelf { display: flex; flex-wrap: wrap-reverse; gap: 4px; min-height: 84px; margin-top: 16px; align-content: flex-start; }
+  .mini { width: 16px; height: 34px; animation: landing .5s cubic-bezier(.3,1.6,.5,1) both; }
+  .mini.can { height: 24px; width: 18px; }
+  @keyframes landing { from { transform: translateY(-90px) rotate(-30deg); opacity: 0; } }
+  .adders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .adder { border: 2.5px solid var(--ink); border-radius: 20px; background: var(--paper); padding: 14px 6px; font: inherit; cursor: pointer; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+  .adder:active { transform: translateY(3px) scale(.97); box-shadow: 0 1px 0 var(--ink); }
+  .adder b { font-size: 15px; } .adder span { font-size: 12px; color: var(--ink-soft); }
+  .adder svg { width: 34px; height: 44px; }
+  .returned { width: 100%; margin-top: 14px; min-height: 56px; border-radius: 18px; border: 0; background: var(--bottle); color: #fff; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 4px 0 var(--bottle-deep); }
+  .returned:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--bottle-deep); }
+
+  /* complaint */
+  .field { display: block; margin-bottom: 14px; }
+  .field label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .field input, .field select { width: 100%; min-height: 50px; border: 2.5px solid var(--ink); border-radius: 16px; padding: 0 14px; font: inherit; background: var(--paper); color: var(--ink); }
+  .letter { background: var(--paper); border: 2.5px dashed var(--ink-soft); border-radius: 18px; padding: 14px; font-size: 14px; line-height: 1.5; }
+  .ghost { margin-top: 12px; width: 100%; min-height: 52px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--sun); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); color: var(--ink); }
+
+  /* tab bar */
+  .tabs { position: absolute; left: 14px; right: 14px; bottom: 18px; height: 72px; background: var(--ink); border-radius: 26px; display: flex; padding: 6px; z-index: 4; }
+  .tab { flex: 1; border: 0; background: none; color: #CFD8C8; font: inherit; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 20px; cursor: pointer; transition: background .25s, color .25s; }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.active { background: var(--sun); color: var(--ink); }
+  .tab.active svg { animation: hop .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes hop { 40% { transform: translateY(-6px); } }
+  :focus-visible { outline: 3px solid var(--cap); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- MAP -->
+  <section class="screen active" id="s-map" aria-label="Mapa">
+    <div class="hello">
+      <svg class="mascot" id="mascot" viewBox="0 0 74 96" aria-hidden="true">
+        <g class="capg"><rect x="25" y="2" width="24" height="12" rx="4" fill="#E2483D" stroke="#1E2A22" stroke-width="2.5"/></g>
+        <path d="M28 14h18v10c0 4 14 10 14 24v36a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10V48c0-14 14-20 14-24z" fill="#1F7A4D" stroke="#1E2A22" stroke-width="2.5"/>
+        <rect x="18" y="56" width="38" height="20" rx="4" fill="#FFF4E2" stroke="#1E2A22" stroke-width="2"/>
+        <ellipse class="eye" cx="29" cy="45" rx="3.2" ry="4.2" fill="#1E2A22"/>
+        <ellipse class="eye" cx="45" cy="45" rx="3.2" ry="4.2" fill="#1E2A22"/>
+        <path d="M32 52q5 4 10 0" stroke="#1E2A22" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <text x="37" y="70" text-anchor="middle" font-size="9" font-weight="800" fill="#1E2A22" font-family="Bricolage Grotesque">0,50</text>
+      </svg>
+      <div>
+        <h1>Hej! 3 automaty<br>działają obok</h1>
+        <p class="sub">Sprawdzone przez sąsiadów, nie zgadujesz.</p>
+      </div>
+    </div>
+
+    <div class="map" role="img" aria-label="Mapa okolicy z czterema punktami zwrotu">
+      <svg class="streets" viewBox="0 0 350 270" aria-hidden="true">
+        <rect width="350" height="270" fill="#CFEAD9"/>
+        <path d="M0 90 Q120 70 350 110" stroke="#FFFBF3" stroke-width="18" fill="none"/>
+        <path d="M110 0 Q130 140 90 270" stroke="#FFFBF3" stroke-width="14" fill="none"/>
+        <path d="M230 0 L250 270" stroke="#FFFBF3" stroke-width="12" fill="none"/>
+        <path d="M0 200 Q180 180 350 220" stroke="#FFFBF3" stroke-width="10" fill="none"/>
+        <circle cx="300" cy="40" r="30" fill="#A8D8C2"/><circle cx="40" cy="240" r="40" fill="#A8D8C2"/>
+        <path d="M150 150 q20 -20 40 0 q-20 20 -40 0" fill="#8FC6E8"/>
+      </svg>
+      <button class="pin" style="left:31%;top:36%" data-i="0" aria-label="Biedronka, działa"></button>
+      <button class="pin" style="left:68%;top:44%" data-i="1" aria-label="Lidl, pełny"></button>
+      <button class="pin" style="left:22%;top:80%" data-i="2" aria-label="Żabka, nie działa"></button>
+      <button class="pin" style="left:80%;top:83%" data-i="3" aria-label="Kaufland, brak danych"></button>
+      <span class="attr">© OpenStreetMap</span>
+    </div>
+
+    <div class="section-title">W pobliżu <span>od najbliższego</span></div>
+    <div id="list"></div>
+  </section>
+
+  <!-- COUNTER -->
+  <section class="screen" id="s-count" aria-label="Licznik">
+    <h1>Twoja skrzynka</h1>
+    <p class="sub">Ile kaucji czeka w domu.</p>
+    <div class="crate">
+      <div class="total" aria-live="polite"><span id="zl">0,00</span> <small>zł</small></div>
+      <div class="note" id="howmany">Pusto. Dodaj pierwszą butelkę.</div>
+      <div class="shelf" id="shelf" aria-hidden="true"></div>
+    </div>
+    <div class="adders">
+      <button class="adder" data-kind="plastic" data-v="0.5">
+        <svg viewBox="0 0 34 44" aria-hidden="true"><rect x="12" y="1" width="10" height="6" rx="2" fill="#E2483D" stroke="#1E2A22" stroke-width="2"/><path d="M13 7h8v5c0 2 7 5 7 12v15a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V24c0-7 7-10 7-12z" fill="#BFE3E0" stroke="#1E2A22" stroke-width="2"/></svg>
+        <b>Plastik</b><span>+0,50 zł</span></button>
+      <button class="adder" data-kind="can" data-v="0.5">
+        <svg viewBox="0 0 34 44" aria-hidden="true"><rect x="7" y="6" width="20" height="34" rx="5" fill="#F5B83D" stroke="#1E2A22" stroke-width="2"/><path d="M9 6h16" stroke="#1E2A22" stroke-width="3"/><rect x="11" y="16" width="12" height="12" rx="2" fill="#FFF4E2"/></svg>
+        <b>Puszka</b><span>+0,50 zł</span></button>
+      <button class="adder" data-kind="glass" data-v="1">
+        <svg viewBox="0 0 34 44" aria-hidden="true"><rect x="13" y="1" width="8" height="5" rx="1" fill="#1E2A22"/><path d="M14 6h6v8c0 2 6 4 6 10v15a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V24c0-6 6-8 6-10z" fill="#5E8C3E" stroke="#1E2A22" stroke-width="2"/></svg>
+        <b>Szkło</b><span>+1,00 zł</span></button>
+    </div>
+    <button class="returned" id="returned">Oddane! Wyzeruj skrzynkę</button>
+  </section>
+
+  <!-- COMPLAINT -->
+  <section class="screen" id="s-claim" aria-label="Skarga">
+    <h1>Sklep nie przyjął?</h1>
+    <p class="sub">Sklep powyżej 200 m² musi przyjąć opakowanie. Przygotujemy tekst skargi, Ty go wysyłasz.</p>
+    <div style="height:16px"></div>
+    <div class="field"><label for="shop">Sklep</label><input id="shop" value="Lidl, ul. Puławska 140"></div>
+    <div class="field"><label for="what">Co się stało?</label>
+      <select id="what"><option>Automat nie działał, kasa odmówiła</option><option>Odmówiono przyjęcia butelek</option><option>Wydano bon zamiast pieniędzy</option></select></div>
+    <div class="letter">„Dnia 13.12.2026 w sklepie Lidl, ul. Puławska 140, odmówiono przyjęcia opakowań objętych systemem kaucyjnym…”</div>
+    <button class="ghost">Kopiuj i otwórz formularz GIOŚ</button>
+  </section>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-name">
+    <div class="grab"></div>
+    <h2 id="sh-name">Biedronka</h2>
+    <div class="when" id="sh-when"></div>
+    <div id="ask-wrap">
+      <div class="ask">Jak jest teraz?</div>
+      <div class="choices">
+        <button class="choice" data-s="ok"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#1F7A4D"/><path d="M7 13l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>Działa</button>
+        <button class="choice" data-s="full"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#B86E00"/><path d="M7 9h12M7 13h12M7 17h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Pełny / kolejka</button>
+        <button class="choice" data-s="broken"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#C2362C"/><path d="M8 8l10 10M18 8L8 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Nie działa</button>
+        <button class="choice" data-s="none"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#7A7F76"/><path d="M8 13h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Nie ma automatu</button>
+      </div>
+    </div>
+    <div class="thanks" id="thanks"><b>Dzięki, sąsiedzie!</b><span class="sub">Właśnie zaoszczędziłeś komuś spaceru.</span></div>
+  </div>
+
+  <nav class="tabs" aria-label="Nawigacja">
+    <button class="tab active" data-to="s-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Mapa</button>
+    <button class="tab" data-to="s-count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-2 11H5z"/><path d="M8 9V6m4 3V4m4 5V6"/></svg>Skrzynka</button>
+    <button class="tab" data-to="s-claim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Skarga</button>
+  </nav>
+</div>
+
+<script>
+const ICON = {
+  ok: '<svg viewBox="0 0 16 16"><path d="M3 8l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
+  full: '<svg viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  broken: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  unknown: '<svg viewBox="0 0 16 16"><path d="M4 8h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'
+};
+const LABEL = { ok: 'Działa', full: 'Pełny', broken: 'Nie działa', unknown: 'Brak danych' };
+const COLOR = { ok: '#1F7A4D', full: '#B86E00', broken: '#C2362C', unknown: '#7A7F76' };
+const points = [
+  { name: 'Biedronka', addr: 'ul. Wilanowska 12', dist: '180 m', s: 'ok', when: '6 min temu · 4 osoby' },
+  { name: 'Lidl', addr: 'ul. Puławska 140', dist: '450 m', s: 'full', when: '15 min temu · 2 osoby' },
+  { name: 'Żabka', addr: 'ul. Dolna 3', dist: '620 m', s: 'broken', when: '40 min temu · 1 osoba' },
+  { name: 'Kaufland', addr: 'al. KEN 36', dist: '1,1 km', s: 'unknown', when: 'Brak zgłoszeń od 3 godz.' }
+];
+let current = 0;
+
+function pinSvg(s) {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 46s-15-13-15-25a15 15 0 0 1 30 0c0 12-15 25-15 25z" fill="${COLOR[s]}" stroke="#1E2A22" stroke-width="2.5"/><circle cx="24" cy="20" r="8" fill="#FFFBF3"/>${s==='ok'?'<path d="M20 20l3 3 5-5" stroke="#1F7A4D" stroke-width="2.6" fill="none" stroke-linecap="round"/>':s==='broken'?'<path d="M21 17l6 6M27 17l-6 6" stroke="#C2362C" stroke-width="2.6" stroke-linecap="round"/>':s==='full'?'<path d="M20 18h8M20 22h8" stroke="#B86E00" stroke-width="2.4" stroke-linecap="round"/>':'<path d="M21 20h6" stroke="#7A7F76" stroke-width="2.6" stroke-linecap="round"/>'}</svg>`;
+}
+function badge(s) { return `<span class="badge b-${s}">${ICON[s]}${LABEL[s]}</span>`; }
+function render() {
+  document.querySelectorAll('.pin').forEach((p, i) => { p.innerHTML = pinSvg(points[i].s); p.setAttribute('aria-label', `${points[i].name}, ${LABEL[points[i].s]}`); });
+  document.getElementById('list').innerHTML = points.map((p, i) =>
+    `<button class="card" data-i="${i}"><div><div class="name">${p.name}</div><div class="meta">${p.addr}</div><div style="margin-top:6px">${badge(p.s)}</div></div><div class="dist">${p.dist}</div></button>`).join('');
+  document.querySelectorAll('.card').forEach(c => c.onclick = () => openSheet(+c.dataset.i));
+}
+function openSheet(i) {
+  current = i;
+  const pin = document.querySelectorAll('.pin')[i];
+  pin.classList.remove('sel'); void pin.offsetWidth; pin.classList.add('sel');
+  document.getElementById('sh-name').textContent = `${points[i].name} · ${points[i].addr}`;
+  document.getElementById('sh-when').innerHTML = `${badge(points[i].s)} &nbsp;${points[i].when}`;
+  document.getElementById('ask-wrap').style.display = '';
+  document.getElementById('thanks').classList.remove('show');
+  document.getElementById('scrim').classList.add('show');
+  document.getElementById('sheet').classList.add('show');
+}
+function closeSheet() { document.getElementById('scrim').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); }
+document.getElementById('scrim').onclick = closeSheet;
+document.querySelectorAll('.pin').forEach((p, i) => p.onclick = () => openSheet(i));
+document.querySelectorAll('.choice').forEach(b => b.onclick = e => {
+  const s = b.dataset.s === 'none' ? 'unknown' : b.dataset.s;
+  points[current].s = s; points[current].when = 'przed chwilą · Ty';
+  burst(e.clientX, e.clientY);
+  document.getElementById('ask-wrap').style.display = 'none';
+  document.getElementById('thanks').classList.add('show');
+  const m = document.getElementById('mascot'); m.classList.remove('cheer'); void m.getBoundingClientRect(); m.classList.add('cheer');
+  render();
+  setTimeout(closeSheet, 1500);
+});
+function burst(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let k = 0; k < 14; k++) {
+    const d = document.createElement('span'); d.className = 'cap-bit';
+    const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 90;
+    d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.position = 'fixed';
+    d.style.setProperty('--dx', Math.cos(a) * r + 'px'); d.style.setProperty('--dy', Math.sin(a) * r - 40 + 'px');
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
+  }
+}
+// tabs
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === t.dataset.to));
+});
+// counter
+let total = 0, n = 0;
+const fmt = v => v.toFixed(2).replace('.', ',');
+const MINI = {
+  plastic: '<svg class="mini" viewBox="0 0 16 34"><rect x="5" y="0" width="6" height="4" rx="1" fill="#E2483D"/><path d="M5 4h6v3c0 1 4 3 4 7v16a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V14c0-4 4-6 4-7z" fill="#BFE3E0" stroke="#1E2A22" stroke-width="1.5"/></svg>',
+  can: '<svg class="mini can" viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="3" fill="#F5B83D" stroke="#1E2A22" stroke-width="1.5"/></svg>',
+  glass: '<svg class="mini" viewBox="0 0 16 34"><rect x="6" y="0" width="4" height="3" fill="#1E2A22"/><path d="M6 3h4v5c0 1 4 3 4 7v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V15c0-4 4-6 4-7z" fill="#5E8C3E" stroke="#1E2A22" stroke-width="1.5"/></svg>'
+};
+function setTotal() {
+  document.getElementById('zl').textContent = fmt(total);
+  document.getElementById('howmany').textContent = n ? `${n} ${n === 1 ? 'opakowanie' : n < 5 ? 'opakowania' : 'opakowań'} czeka na zwrot` : 'Pusto. Dodaj pierwszą butelkę.';
+}
+document.querySelectorAll('.adder').forEach(b => b.onclick = () => {
+  total += +b.dataset.v; n++;
+  document.getElementById('shelf').insertAdjacentHTML('beforeend', MINI[b.dataset.kind]);
+  setTotal();
+});
+document.getElementById('returned').onclick = () => {
+  const minis = [...document.querySelectorAll('#shelf .mini')];
+  minis.forEach((m, i) => { m.style.transition = 'transform .5s ease-in, opacity .5s'; setTimeout(() => { m.style.transform = 'translateX(320px) rotate(40deg)'; m.style.opacity = 0; }, i * 40); });
+  setTimeout(() => { document.getElementById('shelf').innerHTML = ''; total = 0; n = 0; setTotal(); }, minis.length * 40 + 520);
+};
+render();
+</script>
+</body>
+</html>

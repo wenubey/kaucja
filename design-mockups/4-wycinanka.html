@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wycinanka — kierunek 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FAF3E6;
+    --paper-2: #F1E6D0;
+    --ink: #24201C;
+    --ink-soft: #645B50;
+    --red: #C8243A;
+    --cobalt: #1B4D9C;
+    --green: #2D7D3E;
+    --yellow: #E9A800;
+    --grey: #8A8278;
+    --shadow: 0 2px 0 rgba(36,32,28,.18), 0 8px 18px rgba(36,32,28,.12);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Work Sans", system-ui, sans-serif; color: var(--ink); background: #3B2F27; display: grid; place-items: center; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; background: var(--paper);
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 0 10px #111; display: flex; flex-direction: column;
+    background-image: radial-gradient(rgba(36,32,28,.05) 1px, transparent 1px); background-size: 6px 6px; }
+  @media (max-width: 500px) { body { display: block; } .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; } }
+  .screen { flex: 1; overflow-y: auto; padding: 56px 20px 118px; display: none; }
+  .screen.active { display: block; }
+  h1 { font-family: "Young Serif", serif; font-weight: 400; font-size: 31px; line-height: 1.1; margin: 0; }
+  .sub { color: var(--ink-soft); font-size: 15px; margin: 8px 0 0; line-height: 1.45; }
+
+  /* fold-in animation for paper pieces */
+  .fold { transform-origin: top; animation: unfold .65s cubic-bezier(.2,.9,.3,1.15) both; }
+  .fold:nth-child(2) { animation-delay: .07s; } .fold:nth-child(3) { animation-delay: .14s; } .fold:nth-child(4) { animation-delay: .21s; } .fold:nth-child(5) { animation-delay: .28s; }
+  @keyframes unfold { from { transform: perspective(600px) rotateX(-85deg); opacity: 0; } }
+
+  .ornament { display: block; margin: 14px auto 4px; }
+
+  .map { position: relative; height: 230px; margin-top: 16px; border-radius: 26px; background: var(--paper-2); overflow: hidden; box-shadow: var(--shadow); }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mp { position: absolute; transform: translate(-50%, -50%); width: 48px; height: 48px; border: 0; background: none; padding: 0; cursor: pointer; }
+  .mp svg { width: 48px; height: 48px; filter: drop-shadow(0 3px 0 rgba(36,32,28,.25)); }
+  .mp.spin svg { animation: twirl 1s cubic-bezier(.3,1.4,.5,1); }
+  @keyframes twirl { from { transform: rotate(-180deg) scale(.3); } }
+  .attr { position: absolute; right: 10px; bottom: 6px; font-size: 10px; color: var(--ink-soft); }
+
+  .item { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: #FFFDF8; border: 0; border-radius: 22px; padding: 12px 14px; margin-top: 12px; box-shadow: var(--shadow); cursor: pointer;
+    clip-path: polygon(0 6px, 6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px)); transition: transform .15s; }
+  .item:active { transform: scale(.98); }
+  .item .ros { width: 46px; height: 46px; flex: none; }
+  .item .nm { font-weight: 700; font-size: 16px; }
+  .item .mt { font-size: 13px; color: var(--ink-soft); }
+  .item .lab { margin-left: auto; font-weight: 700; font-size: 13px; text-align: right; }
+
+  /* bloom sheet */
+  .veil { position: absolute; inset: 0; background: rgba(36,32,28,.35); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 5; }
+  .veil.show { opacity: 1; pointer-events: auto; }
+  .card { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 6; background: var(--paper); border-radius: 30px; padding: 20px 18px 22px; box-shadow: var(--shadow);
+    transform-origin: bottom; transform: perspective(800px) rotateX(90deg); opacity: 0; transition: transform .55s cubic-bezier(.2,1.1,.3,1), opacity .2s; }
+  .card.show { transform: none; opacity: 1; }
+  .card h2 { font-family: "Young Serif", serif; font-weight: 400; margin: 0; font-size: 26px; }
+  .card .mt { color: var(--ink-soft); font-size: 14px; }
+  .bigros { display: block; margin: 8px auto; width: 120px; height: 120px; }
+  .bigros .petal { transform-box: view-box; transform-origin: 60px 60px; }
+  .bloom .petal { animation: petal .6s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes petal { from { transform: rotate(-60deg) scale(0); } }
+  .verdict { text-align: center; font-weight: 700; font-size: 18px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .opt { min-height: 56px; border-radius: 16px; border: 2px solid var(--ink); background: #FFFDF8; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; color: var(--ink);
+    display: flex; align-items: center; gap: 8px; padding: 0 12px; transition: transform .12s; }
+  .opt:active { transform: scale(.96); }
+  .opt svg { width: 24px; height: 24px; flex: none; }
+
+  /* counter rosette */
+  .bigWreath { display: block; margin: 10px auto 0; width: 260px; height: 260px; }
+  .bigWreath .p { transform-box: view-box; transform-origin: 130px 130px; animation: grow .55s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes grow { from { transform: rotate(var(--r)) scale(0); } }
+  .sum { text-align: center; font-family: "Young Serif", serif; font-size: 46px; margin-top: -4px; }
+  .sumsub { text-align: center; color: var(--ink-soft); font-size: 14px; }
+  .addRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .add { min-height: 78px; border-radius: 20px; border: 0; color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform .12s; }
+  .add span { font-weight: 500; font-size: 13px; opacity: .9; }
+  .add:active { transform: scale(.95) rotate(-1deg); }
+  .done { width: 100%; min-height: 54px; margin-top: 12px; border-radius: 18px; border: 2px solid var(--ink); background: none; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; color: var(--ink); }
+
+  .letter { background: #FFFDF8; border-radius: 22px; padding: 16px; margin-top: 16px; box-shadow: var(--shadow); line-height: 1.55; font-size: 15px; }
+  .letter b { font-family: "Young Serif", serif; font-weight: 400; font-size: 18px; display: block; margin-bottom: 6px; }
+  .send { width: 100%; min-height: 56px; margin-top: 12px; border-radius: 18px; border: 0; background: var(--red); color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: var(--shadow); }
+
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; z-index: 4; display: flex; justify-content: space-around; align-items: flex-start; padding-top: 18px; background: var(--paper-2);
+    -webkit-mask: radial-gradient(circle 9px at 9px 0, transparent 98%, #000) -9px 0/18px 100%; mask: radial-gradient(circle 9px at 9px 0, transparent 98%, #000) -9px 0/18px 100%; }
+  .tab { min-width: 92px; min-height: 52px; border: 0; background: none; font: inherit; font-weight: 600; font-size: 13px; color: var(--ink-soft); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tab svg { width: 26px; height: 26px; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+  .tab.active { color: var(--red); }
+  .tab.active svg { transform: rotate(45deg) scale(1.15); }
+  :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <section class="screen active" id="s-map">
+    <h1 class="fold">Gdzie dziś<br>oddasz butelki?</h1>
+    <p class="sub fold">Każdy kwiatek to automat. Pełny rozkwit — działa. Zwiędły — lepiej nie idź.</p>
+    <div class="map fold" role="img" aria-label="Mapa z czterema punktami">
+      <svg viewBox="0 0 350 230" aria-hidden="true">
+        <path d="M-10 160 C80 120 140 200 360 140 L360 240 L-10 240Z" fill="#E4D3B2"/>
+        <path d="M-10 60 C90 90 200 20 360 70" stroke="#FAF3E6" stroke-width="16" fill="none"/>
+        <path d="M150 -10 C140 80 190 160 160 240" stroke="#FAF3E6" stroke-width="12" fill="none"/>
+        <g fill="#2D7D3E" opacity=".85"><path d="M290 170 q12 -26 24 0 q-12 10 -24 0"/><path d="M40 185 q10 -22 20 0 q-10 8 -20 0"/><path d="M70 30 q8 -18 16 0 q-8 7 -16 0"/></g>
+      </svg>
+      <span class="attr">© OpenStreetMap</span>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="screen" id="s-count">
+    <h1 class="fold">Wianek kaucji</h1>
+    <p class="sub fold">Każde opakowanie dodaje płatek. 20 płatków to pełny wianek.</p>
+    <svg class="bigWreath" id="wreath" viewBox="0 0 260 260" aria-hidden="true">
+      <circle cx="130" cy="130" r="54" fill="#FFFDF8"/>
+      <circle cx="130" cy="130" r="54" fill="none" stroke="#24201C" stroke-width="2" stroke-dasharray="4 6"/>
+    </svg>
+    <div class="sum" aria-live="polite"><span id="zl">0,00</span> zł</div>
+    <div class="sumsub" id="cnt">Na razie pusto</div>
+    <div class="addRow">
+      <button class="add" style="background:var(--cobalt)" data-v="0.5" data-c="#1B4D9C">Plastik<span>+0,50 zł</span></button>
+      <button class="add" style="background:var(--yellow);color:var(--ink)" data-v="0.5" data-c="#E9A800">Puszka<span>+0,50 zł</span></button>
+      <button class="add" style="background:var(--green)" data-v="1" data-c="#2D7D3E">Szkło<span>+1,00 zł</span></button>
+    </div>
+    <button class="done" id="done">Oddane — zacznij nowy wianek</button>
+  </section>
+
+  <section class="screen" id="s-claim">
+    <h1 class="fold">Nie przyjęli<br>Twoich butelek?</h1>
+    <p class="sub fold">Sklep większy niż 200 m² nie może odmówić. Napiszemy za Ciebie, wyślesz sam.</p>
+    <div class="letter fold"><b>Skarga do GIOŚ</b>Dnia 13 grudnia 2026 r. w sklepie Żabka przy ul. Dolnej 3 w Warszawie automat był nieczynny, a obsługa odmówiła ręcznego przyjęcia opakowań…</div>
+    <button class="send fold">Kopiuj i otwórz formularz</button>
+  </section>
+
+  <div class="veil" id="veil"></div>
+  <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="c-name">
+    <h2 id="c-name"></h2>
+    <div class="mt" id="c-mt"></div>
+    <svg class="bigros" id="c-ros" viewBox="0 0 120 120" aria-hidden="true"></svg>
+    <div class="verdict" id="c-verdict"></div>
+    <div class="mt" style="text-align:center" id="c-when"></div>
+    <div class="opts">
+      <button class="opt" data-s="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2D7D3E"/><path d="M7 12l3.5 3.5L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Działa</button>
+      <button class="opt" data-s="full"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#E9A800"/><path d="M7 9h10M7 12h10M7 15h10" stroke="#24201C" stroke-width="2.2" stroke-linecap="round"/></svg>Pełny</button>
+      <button class="opt" data-s="broken"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#C8243A"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Nie działa</button>
+      <button class="opt" data-s="unknown"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8A8278"/><path d="M7 12h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Brak automatu</button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Nawigacja">
+    <button class="tab active" data-to="s-map"><svg viewBox="0 0 26 26" aria-hidden="true"><g fill="currentColor"><circle cx="13" cy="13" r="3.5"/><path d="M13 2l3 6-3 2-3-2zM13 24l3-6-3-2-3 2zM2 13l6-3 2 3-2 3zM24 13l-6-3-2 3 2 3z"/></g></svg>Okolica</button>
+    <button class="tab" data-to="s-count"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="13" cy="13" r="3.5" fill="currentColor"/></svg>Wianek</button>
+    <button class="tab" data-to="s-claim"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 4h12l4 4v14H5z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 13h8M9 17h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Skarga</button>
+  </nav>
+</div>
+
+<script>
+const COLORS = { ok: '#2D7D3E', full: '#E9A800', broken: '#C8243A', unknown: '#8A8278' };
+const LABEL = { ok: 'Działa', full: 'Pełny / kolejka', broken: 'Nie działa', unknown: 'Brak danych' };
+const pts = [
+  { name: 'Biedronka', mt: 'ul. Wilanowska 12 · 180 m', s: 'ok', when: '6 min temu · 4 osoby', x: 26, y: 30 },
+  { name: 'Lidl', mt: 'ul. Puławska 140 · 450 m', s: 'full', when: '15 min temu · 2 osoby', x: 70, y: 40 },
+  { name: 'Żabka', mt: 'ul. Dolna 3 · 620 m', s: 'broken', when: '40 min temu · 1 osoba', x: 30, y: 78 },
+  { name: 'Kaufland', mt: 'al. KEN 36 · 1,1 km', s: 'unknown', when: 'cisza od 3 godzin', x: 80, y: 76 }
+];
+// rosette: petals count & droop encode status alongside color + text label
+function rosette(s, size = 48, cls = '') {
+  const c = COLORS[s], n = s === 'ok' ? 8 : s === 'full' ? 6 : s === 'broken' ? 4 : 0;
+  const cx = size / 2, r = size * .28, w = size * .16;
+  let petals = '';
+  for (let i = 0; i < n; i++) {
+    const a = (360 / n) * i, droop = s === 'broken' ? 'scale(1,.7)' : '';
+    petals += `<g class="petal" style="animation-delay:${i * 45}ms"><ellipse cx="${cx}" cy="${cx - r}" rx="${w}" ry="${r * .75}" fill="${c}" transform="rotate(${a} ${cx} ${cx}) ${droop}"/></g>`;
+  }
+  const center = s === 'unknown'
+    ? `<circle cx="${cx}" cy="${cx}" r="${size * .22}" fill="none" stroke="${c}" stroke-width="${size * .05}" stroke-dasharray="${size * .07} ${size * .07}"/>`
+    : `<circle cx="${cx}" cy="${cx}" r="${size * .15}" fill="#FAF3E6" stroke="${c}" stroke-width="${size * .05}"/><circle cx="${cx}" cy="${cx}" r="${size * .06}" fill="${c}"/>`;
+  return petals + center;
+}
+const $ = id => document.getElementById(id);
+function render() {
+  const map = document.querySelector('.map');
+  map.querySelectorAll('.mp').forEach(e => e.remove());
+  pts.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'mp'; b.style.left = p.x + '%'; b.style.top = p.y + '%';
+    b.setAttribute('aria-label', `${p.name}, ${LABEL[p.s]}`);
+    b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${rosette(p.s)}</svg>`; b.onclick = () => open(i); map.appendChild(b);
+  });
+  $('list').innerHTML = pts.map((p, i) => `<button class="item fold" data-i="${i}"><svg class="ros" viewBox="0 0 48 48" aria-hidden="true">${rosette(p.s)}</svg><span><div class="nm">${p.name}</div><div class="mt">${p.mt}</div></span><span class="lab" style="color:${p.s === 'full' ? '#8A5F00' : COLORS[p.s]}">${LABEL[p.s]}<br><span style="color:var(--ink-soft);font-weight:500">${p.when.split(' · ')[0]}</span></span></button>`).join('');
+  document.querySelectorAll('.item').forEach(e => e.onclick = () => open(+e.dataset.i));
+}
+let cur = 0;
+function paint(animate) {
+  const p = pts[cur];
+  $('c-name').textContent = p.name; $('c-mt').textContent = p.mt; $('c-when').textContent = p.when;
+  $('c-verdict').textContent = LABEL[p.s]; $('c-verdict').style.color = p.s === 'full' ? '#8A5F00' : COLORS[p.s];
+  const r = $('c-ros'); r.innerHTML = rosette(p.s, 120); r.classList.remove('bloom'); if (animate) { void r.getBoundingClientRect(); r.classList.add('bloom'); }
+}
+function open(i) { cur = i; paint(true); $('veil').classList.add('show'); $('card').classList.add('show'); }
+$('veil').onclick = () => { $('veil').classList.remove('show'); $('card').classList.remove('show'); };
+document.querySelectorAll('.opt').forEach(o => o.onclick = () => {
+  pts[cur].s = o.dataset.s; pts[cur].when = 'Ty, przed chwilą · dziękujemy';
+  paint(true); render();
+  const mp = document.querySelectorAll('.mp')[cur]; mp.classList.add('spin');
+  setTimeout(() => $('veil').click(), 1400);
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.screen').forEach(s => { s.classList.toggle('active', s.id === t.dataset.to); });
+  document.querySelectorAll(`#${t.dataset.to} .fold`).forEach(f => { f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; });
+});
+let total = 0, n = 0;
+const fmt = v => v.toFixed(2).replace('.', ',');
+document.querySelectorAll('.add').forEach(b => b.onclick = () => {
+  if (n >= 20) { $('cnt').textContent = 'Wianek pełny! Czas oddać butelki.'; return; }
+  const a = n * 18;
+  $('wreath').insertAdjacentHTML('beforeend', `<g class="p" style="--r:${a - 60}deg"><ellipse cx="130" cy="50" rx="13" ry="26" fill="${b.dataset.c}" transform="rotate(${a} 130 130)"/></g>`);
+  n++; total += +b.dataset.v;
+  $('zl').textContent = fmt(total);
+  $('cnt').textContent = `${n} z 20 płatków`;
+});
+$('done').onclick = () => { $('wreath').querySelectorAll('.p').forEach(p => p.remove()); n = 0; total = 0; $('zl').textContent = '0,00'; $('cnt').textContent = 'Na razie pusto'; };
+render();
+</script>
+</body>
+</html>
