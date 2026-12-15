@@ -100,8 +100,11 @@ ts_pattern='^[0-9T:Z-]+$'
 log "Extract verified (md5 $actual), OSM data as of $ts"
 
 # Boundaries: one tag only, because osmium ORs filter expressions (Pitfall 6); SQL keeps the rest.
+# -t strips the tags of referenced objects: the voivodeships list powiats as subareas, and osmium adds
+# members recursively, so without it the export also holds every gmina, parish and tagged member way
+# (51k lines, 341 MB instead of 22 lines, 7 MB). Untagged objects are not exported.
 log "Filtering admin_level=4 boundaries"
-osmium tags-filter "$pbf" r/admin_level=4 -o "$work/admin4.osm.pbf" --overwrite
+osmium tags-filter "$pbf" r/admin_level=4 -t -o "$work/admin4.osm.pbf" --overwrite
 osmium export "$work/admin4.osm.pbf" --geometry-types=polygon -a type,id \
   -x print_record_separator=false -f geojsonseq -o "$work/admin4.geojsonseq" --overwrite
 
