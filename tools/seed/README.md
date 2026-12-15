@@ -104,7 +104,10 @@ tools/seed/seed.sh   # second run: must print 0 inserted, 0 updated, 0 hidden, 0
 ```
 
 Before trusting the output, check that the `Target:` line shows the pooler host and database `postgres`.
-The second run reuses the cached extract, so it takes only the filter and load time. Compare the counts
+The second run reuses the cached extract, so it takes only the filter and load time. Geofabrik publishes a
+new extract every day. The 0/0/0/0 check holds only when both runs print the same `OSM data as of`
+timestamp. If a new extract arrived in between, the second run applies the day's OSM edits; run a third
+time. Compare the counts
 with the local rehearsal (`01-10-SUMMARY.md`).
 
 ## Verification
