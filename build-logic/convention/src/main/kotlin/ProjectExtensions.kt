@@ -1,0 +1,15 @@
+import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalog
+import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.kotlin.dsl.getByType
+
+internal val Project.libs: VersionCatalog
+    get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
+
+internal fun VersionCatalog.version(alias: String): String = findVersion(alias).get().requiredVersion
+
+internal fun VersionCatalog.library(alias: String) = findLibrary(alias).get()
+
+/** `:feature:pointdetail` → `com.wenubey.kaucja.feature.pointdetail` */
+internal val Project.kaucjaNamespace: String
+    get() = "com.wenubey.kaucja" + path.replace(':', '.').replace('-', '_')
