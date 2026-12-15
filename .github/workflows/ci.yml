@@ -1,0 +1,90 @@
+name: CI
+
+# Every push to main and every pull request: the Gradle build, lint and tests on Linux, and the Supabase
+# migrations, pgTAP tests, security advisors and an anonymous HTTP smoke test on a local stack.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android (lint, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Caches Gradle downloads/build outputs between runs and validates the wrapper jar.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # assemble builds every module plus the debug and release APKs; Linux skips the iOS framework links (ios.yml).
+      # jvmTest runs the shared logic tests and the Compose UI tests (desktop renderer, headless).
+      - name: Lint, tests and builds
+        run: ./gradlew assemble jvmTest :androidApp:lintDebug :androidApp:testDebugUnitTest
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 14
+
+  supabase:
+    name: Supabase (migrations, pgTAP, advisors, HTTP smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same CLI version as the developer's machine: start -x names and defaults change between versions.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+
+      # Applies every migration and supabase/seed.sql; storage, realtime, studio and the rest are not needed here.
+      - name: Start db, auth, rest and gateway only
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: pgTAP tests
+        run: supabase test db
+
+      # Fails only on ERROR lints. WARN lints 0028/0029 (anon/authenticated may run a security definer function)
+      # on nearby_points and list_wios_contacts are by design: browsing works before sign-in.
+      - name: Security advisors
+        run: supabase db advisors --type security --fail-on error
+
+      # Ports and keys come from the local stack (config.jsonc), never hardcoded; the key goes on the apikey header.
+      - name: HTTP smoke through PostgREST as anon
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/points?select=id" -H "apikey: $PUBLISHABLE_KEY")
+          echo "points -> $code"; test "$code" -ge 400
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/spatial_ref_sys?select=srid" -H "apikey: $PUBLISHABLE_KEY")
+          echo "spatial_ref_sys -> $code"; test "$code" -ge 400
+          # The four Warszawa fixtures from supabase/seed.sql are within 2 km of this point.
+          get=$(curl -fsS "$API_URL/rest/v1/rpc/nearby_points?lat=52.2297&lon=21.0122&radius_m=2000&max_n=5" \
+            -H "apikey: $PUBLISHABLE_KEY")
+          echo "$get" | jq -e 'type == "array" and length > 0'
+          post=$(curl -fsS -X POST "$API_URL/rest/v1/rpc/nearby_points" -H "apikey: $PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' -d '{"lat":52.2297,"lon":21.0122,"radius_m":2000,"max_n":5}')
+          echo "$post" | jq -e 'type == "array" and length > 0'
+          # GET (cacheable) and POST must return the same rows.
+          test "$(echo "$get" | jq -cS .)" = "$(echo "$post" | jq -cS .)"
+          echo "nearby_points -> $(echo "$get" | jq length) rows"
