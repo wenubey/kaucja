@@ -1,0 +1,10 @@
+TEAM_ID=
+
+PRODUCT_NAME=Kaucja
+PRODUCT_BUNDLE_IDENTIFIER=com.wenubey.kaucja$(TEAM_ID)
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0
+
+// SQLDelight's native driver needs the system SQLite; the Shared framework is static, so the app links it.
+OTHER_LDFLAGS = $(inherited) -lsqlite3
