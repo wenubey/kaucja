@@ -1,6 +1,8 @@
 -- Role impersonation helpers for every pgTAP file (D-17: no basejump).
 -- pg_prove runs each file in its own psql session, so these statements run outside any
 -- transaction and stay committed for the files that follow. Never run with --linked/--remote.
+-- Both helpers pin an empty search_path (advisor lint 0011), so the SQL passed to them must
+-- schema-qualify every name, e.g. public.points or extensions.st_makepoint.
 create schema if not exists tests;
 
 -- Runs p_sql as p_role with request.jwt.claims set, returns its SQLSTATE ('00000' on success)
@@ -8,6 +10,7 @@ create schema if not exists tests;
 create or replace function tests.sqlstate_as(p_role text, p_sql text, p_claims jsonb default null)
 returns text
 language plpgsql
+set search_path = ''
 as $$
 declare
   v_state text := '00000';
@@ -33,6 +36,7 @@ $$;
 create or replace function tests.count_as(p_role text, p_sql text)
 returns bigint
 language plpgsql
+set search_path = ''
 as $$
 declare
   v_count bigint;
