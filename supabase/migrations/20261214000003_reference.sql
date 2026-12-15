@@ -1,8 +1,9 @@
 -- Reference data: the chain whitelist (D-07, D-23, D-24) and the 16 voivodeships (D-10).
 -- RLS on, no policies, no grants: clients read them only through RPCs.
 
--- aliases hold exact-case OSM brand/name spellings. The seed matches them case-insensitively
--- in SQL, and the osmium filter receives them verbatim (it is case-sensitive).
+-- aliases hold exact-case OSM brand/name spellings, also matched against machine operators. The
+-- seed matches them case-insensitively in SQL, and the osmium filter receives them verbatim (it is
+-- case-sensitive).
 create table public.chains (
   code text primary key check (code ~ '^[a-z0-9_]+$'),
   display_name text not null,
@@ -20,7 +21,8 @@ insert into public.chains (code, display_name, wikidata, aliases) values
   ('auchan', 'Auchan', '{Q758603}', '{Auchan}'),
   ('carrefour', 'Carrefour', '{Q217599,Q2689639,Q2940190}',
    '{Carrefour,"Carrefour Market","Carrefour Express"}'),
-  ('dino', 'Dino', '{Q11694239}', '{Dino}'),
+  -- Dino Polska is the operator tag on Dino's machines.
+  ('dino', 'Dino', '{Q11694239}', '{Dino,"Dino Polska"}'),
   ('netto', 'Netto', '{Q552652}', '{Netto}'),
   ('stokrotka', 'Stokrotka', '{Q9345945,Q110801183,Q110801045,Q110801119}',
    '{Stokrotka,"Stokrotka Market","Stokrotka Optima","Stokrotka Express"}'),

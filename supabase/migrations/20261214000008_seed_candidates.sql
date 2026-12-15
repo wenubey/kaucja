@@ -30,6 +30,9 @@ create index osm_candidates_location_gix on staging.osm_candidates using gist (l
 --   1. Shops: a shop tag plus a whitelisted chain (D-07, D-24), matched by brand:wikidata, else
 --      brand, else name, case-insensitively against chains.aliases. Every shop is kind machine (D-08).
 --      shop=no (a fuel station without a shop) and shop=vacant (empty premises) are not shops.
+--      Other shops share chain names (florists called Stokrotka, jewellers called Topaz), so a brand
+--      or name match also needs a grocery shop value: one element of a ;-list is enough, and
+--      shop=yes does not count. A brand:wikidata match names the chain itself and keeps any value.
 --   2. Same-chain shops within 30 m collapse (Pitfall 7, PNT-03): the node wins, then the lowest
 --      (osm_type, osm_id). One set-based delete, so a row also goes when its only higher-ranked
 --      neighbour is itself removed.
@@ -57,7 +60,11 @@ begin
     select left(l.doc->'properties'->>'@type', 1) as osm_type,
            (l.doc->'properties'->>'@id')::bigint as osm_id,
            l.doc->'properties' as p,
-           l.doc->>'geometry' as geometry
+           l.doc->>'geometry' as geometry,
+           exists (select 1
+                   from unnest(string_to_array(l.doc->'properties'->>'shop', ';')) s
+                   where btrim(s) in ('supermarket', 'convenience', 'general', 'department_store',
+                                      'grocery', 'deli', 'greengrocer', 'variety_store')) as grocery
     from staging.osm_lines l
     where l.doc->'properties'->>'@id' ~ '^[0-9]{1,18}$'
       and left(l.doc->'properties'->>'@type', 1) in ('n', 'w', 'r')
@@ -74,7 +81,7 @@ begin
                when exists (select 1 from unnest(c.aliases) a where lower(a) = lower(f.p->>'name')) then 3
              end as rank
     ) r
-    where c.code <> 'inne' and r.rank is not null
+    where c.code <> 'inne' and r.rank is not null and (r.rank = 1 or f.grocery)
     order by r.rank, c.code
     limit 1
   ) m
