@@ -12,8 +12,11 @@ SQL rules on small fixtures.
 2. **Download.** It downloads `https://download.geofabrik.de/europe/poland/poland-latest.osm.pbf` (about
    2 GB) into `~/.cache/kaucja-seed`. `curl -z` skips the download when the cached copy is current. The
    file is checked against Geofabrik's published `.md5`, and the run stops on a mismatch.
-3. **Boundaries.** `osmium tags-filter r/admin_level=4`, then `osmium export` to GeoJSONSeq polygons. The
-   SQL keeps only `boundary=administrative` relations with a known `teryt:terc`.
+3. **Boundaries.** `osmium tags-filter r/admin_level=4 -t`, then `osmium export` to GeoJSONSeq polygons.
+   `-t` strips the tags of the objects pulled in only as references. osmium adds those references
+   recursively (every powiat, gmina and parish under a voivodeship). Without `-t` they would be exported
+   too: 51k lines and 341 MB instead of 22 lines and 7 MB. The SQL keeps only `boundary=administrative`
+   relations with a known `teryt:terc`.
 4. **Points.** One `osmium tags-filter` pass keeps:
    - every `brand:wikidata` Q-id, `brand` and `name` alias of `public.chains` (exact case)
    - `vending=*bottle_return` (substring match, so `drinks;bottle_return` is kept)
@@ -48,8 +51,10 @@ brew install osmium-tool libpq
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"   # optional: seed.sh falls back to this psql
 ```
 
-Disk: about 2.3 GB under `~/.cache/kaucja-seed` (the extract plus the filtered files). Set `SEED_WORK_DIR`
-to use another folder. Delete the folder to free the space; the next run downloads again.
+Disk: about 2.2 GB under `~/.cache/kaucja-seed` (the extract plus about 55 MB of filtered files). Set
+`SEED_WORK_DIR` to use another folder. Delete the folder to free the space; the next run downloads again.
+A run sends about 22 MB of lines to the database. With a cached extract it takes about 45 s against the
+local stack; the two osmium passes take most of that time.
 
 ## Connection setup (prod)
 
