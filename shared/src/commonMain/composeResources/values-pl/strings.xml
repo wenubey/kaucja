@@ -1,0 +1,8 @@
+<resources>
+    <string name="tab_automaty">Automaty</string>
+    <string name="tab_sloik">Słoik</string>
+    <string name="tab_skarga">Skarga</string>
+    <string name="screen_automaty_placeholder">Tu pojawią się automaty w pobliżu.</string>
+    <string name="screen_sloik_placeholder">Tu zamieszka Twój słoik z kaucją.</string>
+    <string name="screen_skarga_placeholder">Tu zamieszka pomocnik skargi.</string>
+</resources>

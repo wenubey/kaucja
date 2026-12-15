@@ -1,0 +1,8 @@
+<resources>
+    <string name="tab_automaty">Machines</string>
+    <string name="tab_sloik">Jar</string>
+    <string name="tab_skarga">Complaint</string>
+    <string name="screen_automaty_placeholder">Nearby return machines will appear here.</string>
+    <string name="screen_sloik_placeholder">Your deposit jar will live here.</string>
+    <string name="screen_skarga_placeholder">The complaint helper will live here.</string>
+</resources>
