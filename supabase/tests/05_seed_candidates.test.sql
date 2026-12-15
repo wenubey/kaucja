@@ -117,7 +117,7 @@ from fx f;
 select has_table('staging', 'osm_lines', 'staging.osm_lines exists');
 select has_table('staging', 'osm_candidates', 'staging.osm_candidates exists');
 select results_eq(
-  $$ select a.attname::text, t.typname::text, a.attnotnull
+  $$ select a.attname::text collate "default", t.typname::text collate "default", a.attnotnull
      from pg_attribute a
      join pg_type t on t.oid = a.atttypid
      where a.attrelid = 'staging.osm_candidates'::regclass and a.attnum > 0 and not a.attisdropped
