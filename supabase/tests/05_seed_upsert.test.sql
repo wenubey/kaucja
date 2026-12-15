@@ -5,7 +5,7 @@
 -- the returned counts and the row state; untouched rows are proved by a backdated updated_at.
 -- Two boxes stand in for voivodeships 14 and 12. Everything rolls back.
 begin;
-select plan(49);
+select plan(53);
 
 -- Independent of the seed.sql points and of any boundaries, staging rows or runs loaded earlier.
 truncate private.voivodeship_parts, private.seed_runs,
@@ -256,6 +256,31 @@ select ok(exists (select 1
                   join public.points p on p.id = n.id
                   where p.osm_type = 'w' and p.osm_id = 2002),
           'nearby_points returns the restored Lidl way again');
+
+-- A feature that moves abroad (null voivodeship) is no longer a Polish candidate: its row is hidden
+-- and keeps its last Polish data.
+update staging.osm_lines
+set doc = jsonb_set(doc, '{geometry,coordinates}', '[13.41, 52.52]')
+where doc->'properties'->>'@id' = '2003';
+
+select results_eq($$ select * from private.apply_osm_points(0.6) $$,
+                  $$ values (0, 0, 1, 0, 2, 2) $$,
+                  'a feature now outside Poland is skipped and its row soft-hidden: hidden 1, skipped 2');
+select results_eq(
+  $$ select p.removed_at is not null, extensions.st_astext(p.location), p.voivodeship::text
+     from public.points p where p.osm_type = 'n' and p.osm_id = 2003 $$,
+  $$ values (true, 'POINT(21.1 52.3)'::text, '14'::text) $$,
+  'the hidden Dino row keeps its last Polish location and voivodeship');
+select results_eq($$ select * from private.apply_osm_points() $$,
+                  $$ values (0, 0, 0, 0, 2, 2) $$,
+                  'a re-run while it is still abroad neither restores nor hides it again');
+
+update staging.osm_lines
+set doc = jsonb_set(doc, '{geometry,coordinates}', '[21.1, 52.3]')
+where doc->'properties'->>'@id' = '2003';
+select results_eq($$ select * from private.apply_osm_points() $$,
+                  $$ values (0, 0, 0, 1, 1, 3) $$,
+                  'back inside Poland, the Dino row is restored');
 
 -- The wrapper: one atomic call. A staged boundary load is rebuilt first; one voivodeship is broken.
 insert into staging.osm_lines (doc) select l.doc from fx_lines l where l.label = 'netto';
