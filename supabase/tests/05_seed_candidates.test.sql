@@ -2,7 +2,7 @@
 -- A tiny osmium GeoJSONSeq fixture stands in for the Poland extract, so every candidate rule has a
 -- passing and a failing case. Two boxes stand in for voivodeships 14 and 12. Everything rolls back.
 begin;
-select plan(40);
+select plan(47);
 
 -- Independent of any boundaries or staging rows loaded earlier.
 truncate private.voivodeship_parts, staging.osm_lines, staging.osm_candidates;
@@ -70,7 +70,25 @@ from (values
   ('F22', 'node', '1022', 'SRID=4326;POINT(21.2300 52.1300)',
    '{"amenity": "fuel", "shop": "no", "brand": "Auchan", "brand:wikidata": "Q758603", "name": "Auchan"}'),
   ('F23', 'node', '1023', 'SRID=4326;POINT(21.2400 52.1400)',
-   '{"shop": "vacant", "brand:wikidata": "Q2589061", "name": "Żabka"}')
+   '{"shop": "vacant", "brand:wikidata": "Q2589061", "name": "Żabka"}'),
+  -- Other shops share chain names (florists called Stokrotka, jewellers called Topaz), so a brand or
+  -- name match needs a grocery shop value (F24, F25, F30 out; F26, F28 and F3 in). A brand:wikidata
+  -- match keeps any shop value (F27).
+  ('F24', 'node', '1024', 'SRID=4326;POINT(21.4000 52.0000)',
+   '{"shop": "florist", "name": "Stokrotka"}'),
+  ('F25', 'node', '1025', 'SRID=4326;POINT(21.4100 52.0100)',
+   '{"shop": "jewelry", "brand": "Topaz", "name": "Topaz Jubiler"}'),
+  ('F26', 'node', '1026', 'SRID=4326;POINT(21.4200 52.0200)',
+   '{"shop": "supermarket", "name": "Stokrotka"}'),
+  ('F27', 'node', '1027', 'SRID=4326;POINT(21.4300 52.0300)',
+   '{"shop": "mall", "brand:wikidata": "Q758603", "name": "Auchan"}'),
+  ('F28', 'node', '1028', 'SRID=4326;POINT(21.4400 52.0400)',
+   '{"shop": "florist; convenience", "name": "Groszek"}'),
+  ('F30', 'node', '1030', 'SRID=4326;POINT(21.4600 52.0600)',
+   '{"shop": "yes", "name": "Żabka"}'),
+  -- A standalone machine whose operator is the company behind Dino.
+  ('F29', 'node', '1029', 'SRID=4326;POINT(21.4500 52.0500)',
+   '{"amenity": "vending_machine", "vending": "bottle_return", "operator": "Dino Polska"}')
 ) v(label, osm_type, osm_id, ewkt, tags);
 
 -- Geodesic offsets from F1: F8 40 m south, F9 60 m north, F13 10 m east, F12 a building 10 m west.
@@ -153,7 +171,7 @@ select ok((select coalesce(p.proconfig, '{}') @> array['search_path=""']
           'build_osm_candidates pins search_path=""');
 
 -- One build over the fixture.
-select is(private.build_osm_candidates(), 14, 'build_osm_candidates returns the 14 expected candidates');
+select is(private.build_osm_candidates(), 18, 'build_osm_candidates returns the 18 expected candidates');
 
 select results_eq(
   $$ select c.osm_type::text, c.osm_id, c.chain, c.kind::text, c.is_shop, c.voivodeship::text
@@ -170,6 +188,10 @@ select results_eq(
             ('n', 1016, 'lewiatan', 'machine', true, '14'),
             ('n', 1017, 'lidl', 'machine', true, '14'),
             ('n', 1018, 'dino', 'machine', true, '14'),
+            ('n', 1026, 'stokrotka', 'machine', true, '14'),
+            ('n', 1027, 'auchan', 'machine', true, '14'),
+            ('n', 1028, 'groszek', 'machine', true, '14'),
+            ('n', 1029, 'dino', 'machine', false, '14'),
             ('r', 1014, 'kaufland', 'machine', true, '14'),
             ('w', 1002, 'lidl', 'machine', true, '12'),
             ('w', 1020, 'netto', 'machine', true, '14') $$,
@@ -223,6 +245,21 @@ select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n'
                 'F22: an Auchan fuel station tagged shop=no (no shop on site) is not a candidate');
 select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1023 $$,
                 'F23: a Żabka tagged shop=vacant (empty premises) is not a candidate');
+select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1024 $$,
+                'F24: a florist named "Stokrotka" (name-only match) is not a candidate');
+select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1025 $$,
+                'F25: a jeweller with brand "Topaz" (brand-only match) is not a candidate');
+select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1030 $$,
+                'F30: a shop=yes named "Żabka" (name-only match, no shop type) is not a candidate');
+select is((select c.chain from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1026),
+          'stokrotka',
+          'F26: a supermarket named "Stokrotka" (name-only match) is a stokrotka candidate');
+select is((select c.chain from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1027),
+          'auchan',
+          'F27: a brand:wikidata match keeps any shop value (an Auchan tagged shop=mall)');
+select is((select c.chain from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1028),
+          'groszek',
+          'F28: a name-only shop list "florist; convenience" qualifies through its trimmed element');
 
 -- Duplicates (Pitfall 7, PNT-03): same chain within 30 m collapses.
 select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'w' and c.osm_id = 12 $$,
@@ -248,6 +285,10 @@ select is((select c.chain from staging.osm_candidates c where c.osm_type = 'n' a
           'F9: a machine 60 m from every shop ("drinks; bottle_return") is its own inne candidate');
 select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1015 $$,
                 'F15: a vending machine without bottle_return is not a candidate');
+select results_eq(
+  $$ select c.chain, c.is_shop from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1029 $$,
+  $$ values ('dino'::text, false) $$,
+  'F29: a standalone machine with operator "Dino Polska" takes chain dino');
 
 -- Voivodeships (Pitfall 5).
 select results_eq(
@@ -261,7 +302,7 @@ select is((select c.voivodeship::text from staging.osm_candidates c where c.osm_
 
 -- A rebuild starts from an empty table.
 delete from staging.osm_lines where doc->'properties'->>'@id' = '1003';
-select is(private.build_osm_candidates(), 13, 'a rebuild without the F3 line returns 13 candidates');
+select is(private.build_osm_candidates(), 17, 'a rebuild without the F3 line returns 17 candidates');
 select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1003 $$,
                 'after the rebuild no stale F3 row is left');
 
