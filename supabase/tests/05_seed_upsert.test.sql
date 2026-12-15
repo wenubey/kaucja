@@ -68,7 +68,7 @@ from fx f;
 select has_table('private', 'seed_runs', 'private.seed_runs exists');
 select results_eq(
   $$ select a.attname::text collate "default", t.typname::text collate "default", a.attnotnull,
-            a.attidentity::text, pg_get_expr(d.adbin, d.adrelid)
+            a.attidentity::text, pg_get_expr(d.adbin, d.adrelid) collate "default"
      from pg_attribute a
      join pg_type t on t.oid = a.atttypid
      left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
@@ -94,11 +94,12 @@ select results_eq(
      where n.nspname = 'private' and p.proname in ('apply_osm_points', 'apply_osm_seed')
      order by p.proname $$,
   $$ values ('apply_osm_points'::text, 'p_min_ratio numeric DEFAULT 0.8'::text,
-             'TABLE(inserted integer, updated integer, hidden integer, restored integer, skipped_outside integer, candidates integer)'::text,
-             true, true),
-            ('apply_osm_seed', 'p_source_timestamp text DEFAULT NULL::text, p_min_ratio numeric DEFAULT 0.8',
-             'TABLE(inserted integer, updated integer, hidden integer, restored integer, skipped_outside integer, candidates integer)',
-             true, true) $$,
+             'TABLE(inserted integer, updated integer, hidden integer, restored integer, '
+               || 'skipped_outside integer, candidates integer)', true, true),
+            ('apply_osm_seed',
+             'p_source_timestamp text DEFAULT NULL::text, p_min_ratio numeric DEFAULT 0.8',
+             'TABLE(inserted integer, updated integer, hidden integer, restored integer, '
+               || 'skipped_outside integer, candidates integer)', true, true) $$,
   'both seed functions have the contract signature, are SECURITY DEFINER and pin search_path=""');
 
 -- The ratio is checked before anything else, so the guard can never be switched off by accident.
@@ -131,7 +132,8 @@ select results_eq(
 select results_eq(
   $$ select p.name, p.street, p.house_number, p.city, p.postcode, extensions.st_astext(p.location)
      from public.points p where p.osm_type = 'n' and p.osm_id = 2003 $$,
-  $$ values ('Dino'::text, 'Polna'::text, '5'::text, 'Marki'::text, '05-270'::text, 'POINT(21.1 52.3)'::text) $$,
+  $$ values ('Dino'::text, 'Polna'::text, '5'::text, 'Marki'::text, '05-270'::text,
+             'POINT(21.1 52.3)'::text) $$,
   'the Dino row carries its name, address and location from the candidate');
 select is_empty($$ select 1 from public.points p where p.osm_id = 2004 $$,
                 'the Lidl in Berlin (null voivodeship) is not inserted');
@@ -263,12 +265,15 @@ where doc->'properties'->>'@id' = '2001';
 insert into staging.boundary_lines (doc)
 values (jsonb_build_object(
           'type', 'Feature',
-          'geometry', extensions.st_asgeojson(extensions.st_makeenvelope(20.0, 51.0, 22.5, 53.5, 4326))::jsonb,
-          'properties', jsonb_build_object('@type', 'relation', '@id', 130935, 'boundary', 'administrative',
-                                           'admin_level', '4', 'teryt:terc', '14')));
+          'geometry',
+          extensions.st_asgeojson(extensions.st_makeenvelope(20.0, 51.0, 22.5, 53.5, 4326))::jsonb,
+          'properties',
+          jsonb_build_object('@type', 'relation', '@id', 130935, 'boundary', 'administrative',
+                             'admin_level', '4', 'teryt:terc', '14')));
 
-select throws_like($$ select * from private.apply_osm_seed('2026-12-13T21:21:57Z') $$, '%voivodeship_guard%',
-                   'apply_osm_seed rebuilds staged boundaries first; a 1-voivodeship load raises voivodeship_guard');
+select throws_like($$ select * from private.apply_osm_seed('2026-12-13T21:21:57Z') $$,
+                   '%voivodeship_guard%',
+                   'apply_osm_seed rebuilds staged boundaries first: 1 voivodeship raises voivodeship_guard');
 select results_eq(
   $$ select (select count(*) from staging.osm_lines), (select count(*) from staging.boundary_lines),
             (select count(*) from private.voivodeship_parts), (select count(*) from private.seed_runs),
