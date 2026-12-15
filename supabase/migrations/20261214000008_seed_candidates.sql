@@ -29,6 +29,7 @@ create index osm_candidates_location_gix on staging.osm_candidates using gist (l
 -- Rule order:
 --   1. Shops: a shop tag plus a whitelisted chain (D-07, D-24), matched by brand:wikidata, else
 --      brand, else name, case-insensitively against chains.aliases. Every shop is kind machine (D-08).
+--      shop=no (a fuel station without a shop) and shop=vacant (empty premises) are not shops.
 --   2. Same-chain shops within 30 m collapse (Pitfall 7, PNT-03): the node wins, then the lowest
 --      (osm_type, osm_id). One set-based delete, so a row also goes when its only higher-ranked
 --      neighbour is itself removed.
@@ -61,6 +62,7 @@ begin
     where l.doc->'properties'->>'@id' ~ '^[0-9]{1,18}$'
       and left(l.doc->'properties'->>'@type', 1) in ('n', 'w', 'r')
       and l.doc->'properties' ? 'shop'
+      and l.doc->'properties'->>'shop' not in ('no', 'vacant')
   ) f
   cross join lateral (
     select c.code
