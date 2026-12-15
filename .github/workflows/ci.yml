@@ -57,6 +57,11 @@ jobs:
         with:
           version: 3.6.0
 
+      # config.jsonc uses 553xx, inside Linux's ephemeral range (32768-60999): an outbound connection (e.g. an image
+      # pull) once took 55322 and the db container failed to bind. Reserve the range before the stack starts.
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329
+
       # Applies every migration and supabase/seed.sql; storage, realtime, studio and the rest are not needed here.
       - name: Start db, auth, rest and gateway only
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
