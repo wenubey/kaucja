@@ -2,7 +2,7 @@
 -- A tiny osmium GeoJSONSeq fixture stands in for the Poland extract, so every candidate rule has a
 -- passing and a failing case. Two boxes stand in for voivodeships 14 and 12. Everything rolls back.
 begin;
-select plan(38);
+select plan(40);
 
 -- Independent of any boundaries or staging rows loaded earlier.
 truncate private.voivodeship_parts, staging.osm_lines, staging.osm_candidates;
@@ -64,7 +64,13 @@ from (values
    '{"shop": "supermarket", "brand": "Dino", "name": "Lidl"}'),
   -- An @id that is not all digits is untrusted input and is skipped.
   ('F19', 'node', '"abc"', 'SRID=4326;POINT(21.2200 52.1200)',
-   '{"shop": "supermarket", "brand": "Biedronka", "name": "Biedronka F19"}')
+   '{"shop": "supermarket", "brand": "Biedronka", "name": "Biedronka F19"}'),
+  -- shop=no and shop=vacant say there is no shop: a chain fuel station without one (F22, as on the
+  -- real Auchan/Carrefour stations) and empty premises that kept the old name (F23).
+  ('F22', 'node', '1022', 'SRID=4326;POINT(21.2300 52.1300)',
+   '{"amenity": "fuel", "shop": "no", "brand": "Auchan", "brand:wikidata": "Q758603", "name": "Auchan"}'),
+  ('F23', 'node', '1023', 'SRID=4326;POINT(21.2400 52.1400)',
+   '{"shop": "vacant", "brand:wikidata": "Q2589061", "name": "Żabka"}')
 ) v(label, osm_type, osm_id, ewkt, tags);
 
 -- Geodesic offsets from F1: F8 40 m south, F9 60 m north, F13 10 m east, F12 a building 10 m west.
@@ -213,6 +219,10 @@ select ok((select extensions.st_covers(f.geom, c.location::extensions.geometry)
           'F14: the Kaufland multipolygon relation becomes one point (osm_type r) inside one of its parts');
 select is_empty($$ select 1 from staging.osm_candidates c where c.name = 'Biedronka F19' $$,
                 'F19: a feature whose @id is not all digits is skipped');
+select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1022 $$,
+                'F22: an Auchan fuel station tagged shop=no (no shop on site) is not a candidate');
+select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'n' and c.osm_id = 1023 $$,
+                'F23: a Żabka tagged shop=vacant (empty premises) is not a candidate');
 
 -- Duplicates (Pitfall 7, PNT-03): same chain within 30 m collapses.
 select is_empty($$ select 1 from staging.osm_candidates c where c.osm_type = 'w' and c.osm_id = 12 $$,
