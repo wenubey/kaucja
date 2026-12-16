@@ -83,10 +83,11 @@ fun App() {
                         restoreState = true
                     }
                 },
+                // The side margins keep a bar that fills the width (large font) off the screen edges.
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 22.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 22.dp),
             )
         }
     }
