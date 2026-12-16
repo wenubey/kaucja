@@ -8,7 +8,7 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
-            binaryOption("bundleId", "com.wenubey.kaucja.shared")
+            binaryOption("bundleId", "com.wenubey.dzialomat.shared")
         }
     }
 

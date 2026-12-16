@@ -1,4 +1,4 @@
-package com.wenubey.kaucja
+package com.wenubey.dzialomat
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,13 +14,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.wenubey.kaucja.shared.generated.resources.Res
-import com.wenubey.kaucja.shared.generated.resources.screen_automaty_placeholder
-import com.wenubey.kaucja.shared.generated.resources.screen_skarga_placeholder
-import com.wenubey.kaucja.shared.generated.resources.screen_sloik_placeholder
-import com.wenubey.kaucja.shared.generated.resources.tab_automaty
-import com.wenubey.kaucja.shared.generated.resources.tab_skarga
-import com.wenubey.kaucja.shared.generated.resources.tab_sloik
+import com.wenubey.dzialomat.shared.generated.resources.Res
+import com.wenubey.dzialomat.shared.generated.resources.screen_automaty_placeholder
+import com.wenubey.dzialomat.shared.generated.resources.screen_skarga_placeholder
+import com.wenubey.dzialomat.shared.generated.resources.screen_sloik_placeholder
+import com.wenubey.dzialomat.shared.generated.resources.tab_automaty
+import com.wenubey.dzialomat.shared.generated.resources.tab_skarga
+import com.wenubey.dzialomat.shared.generated.resources.tab_sloik
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test

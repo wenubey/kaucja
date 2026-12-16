@@ -1,4 +1,4 @@
-package com.wenubey.kaucja
+package com.wenubey.dzialomat
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -24,15 +24,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.wenubey.kaucja.core.designsystem.KaucjaTheme
-import com.wenubey.kaucja.core.designsystem.PillTabBar
-import com.wenubey.kaucja.shared.generated.resources.Res
-import com.wenubey.kaucja.shared.generated.resources.screen_automaty_placeholder
-import com.wenubey.kaucja.shared.generated.resources.screen_skarga_placeholder
-import com.wenubey.kaucja.shared.generated.resources.screen_sloik_placeholder
-import com.wenubey.kaucja.shared.generated.resources.tab_automaty
-import com.wenubey.kaucja.shared.generated.resources.tab_skarga
-import com.wenubey.kaucja.shared.generated.resources.tab_sloik
+import com.wenubey.dzialomat.core.designsystem.KaucjaTheme
+import com.wenubey.dzialomat.core.designsystem.PillTabBar
+import com.wenubey.dzialomat.shared.generated.resources.Res
+import com.wenubey.dzialomat.shared.generated.resources.screen_automaty_placeholder
+import com.wenubey.dzialomat.shared.generated.resources.screen_skarga_placeholder
+import com.wenubey.dzialomat.shared.generated.resources.screen_sloik_placeholder
+import com.wenubey.dzialomat.shared.generated.resources.tab_automaty
+import com.wenubey.dzialomat.shared.generated.resources.tab_skarga
+import com.wenubey.dzialomat.shared.generated.resources.tab_sloik
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource

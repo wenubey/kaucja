@@ -1,4 +1,4 @@
-package com.wenubey.kaucja.core.designsystem
+package com.wenubey.dzialomat.core.designsystem
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -6,11 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import com.wenubey.kaucja.core.designsystem.generated.resources.Res
-import com.wenubey.kaucja.core.designsystem.generated.resources.familjen_grotesk_bold
-import com.wenubey.kaucja.core.designsystem.generated.resources.familjen_grotesk_regular
-import com.wenubey.kaucja.core.designsystem.generated.resources.familjen_grotesk_semibold
-import com.wenubey.kaucja.core.designsystem.generated.resources.vt323_regular
+import com.wenubey.dzialomat.core.designsystem.generated.resources.Res
+import com.wenubey.dzialomat.core.designsystem.generated.resources.familjen_grotesk_bold
+import com.wenubey.dzialomat.core.designsystem.generated.resources.familjen_grotesk_regular
+import com.wenubey.dzialomat.core.designsystem.generated.resources.familjen_grotesk_semibold
+import com.wenubey.dzialomat.core.designsystem.generated.resources.vt323_regular
 import org.jetbrains.compose.resources.Font
 
 /** Familjen Grotesk, the Automacik text face. Resource fonts load in composition, so this is a function. */

@@ -10,6 +10,6 @@ internal fun VersionCatalog.version(alias: String): String = findVersion(alias).
 
 internal fun VersionCatalog.library(alias: String) = findLibrary(alias).get()
 
-/** `:feature:pointdetail` → `com.wenubey.kaucja.feature.pointdetail` */
+/** `:feature:pointdetail` → `com.wenubey.dzialomat.feature.pointdetail` */
 internal val Project.kaucjaNamespace: String
-    get() = "com.wenubey.kaucja" + path.replace(':', '.').replace('-', '_')
+    get() = "com.wenubey.dzialomat" + path.replace(':', '.').replace('-', '_')

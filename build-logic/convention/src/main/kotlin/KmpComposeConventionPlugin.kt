@@ -32,7 +32,7 @@ class KmpComposeConventionPlugin : Plugin<Project> {
             }
         }
         // Each module's generated Res class lives in a predictable package:
-        // :feature:points → com.wenubey.kaucja.feature.points.generated.resources
+        // :feature:points → com.wenubey.dzialomat.feature.points.generated.resources
         (extensions.getByType(ComposeExtension::class.java) as org.gradle.api.plugins.ExtensionAware)
             .extensions.configure<ResourcesExtension>("resources") {
                 packageOfResClass = "$kaucjaNamespace.generated.resources"

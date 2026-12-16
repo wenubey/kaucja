@@ -1,4 +1,4 @@
-package com.wenubey.kaucja
+package com.wenubey.dzialomat
 
 import android.graphics.Color
 import android.os.Bundle

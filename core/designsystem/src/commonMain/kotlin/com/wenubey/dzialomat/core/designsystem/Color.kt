@@ -1,4 +1,4 @@
-package com.wenubey.kaucja.core.designsystem
+package com.wenubey.dzialomat.core.designsystem
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color

@@ -1,4 +1,4 @@
-package com.wenubey.kaucja
+package com.wenubey.dzialomat
 
 import androidx.compose.ui.window.ComposeUIViewController
 

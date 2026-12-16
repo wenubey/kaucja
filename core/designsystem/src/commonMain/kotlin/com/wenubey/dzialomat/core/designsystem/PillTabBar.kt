@@ -1,4 +1,4 @@
-package com.wenubey.kaucja.core.designsystem
+package com.wenubey.dzialomat.core.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
