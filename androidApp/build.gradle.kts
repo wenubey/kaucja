@@ -26,9 +26,11 @@ val appVersionCode: Int = appVersionName.let { name ->
     major * 10_000 + minor * 100 + patch
 }
 
+// JVM 17, like every library module (KmpLibraryConventionPlugin): Kotlin cannot inline their JVM 17
+// bytecode into a lower target.
 kotlin {
     compilerOptions {
-        jvmTarget = JvmTarget.JVM_11
+        jvmTarget = JvmTarget.JVM_17
     }
 }
 dependencies {
@@ -84,8 +86,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
