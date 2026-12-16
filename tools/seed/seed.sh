@@ -8,7 +8,8 @@
 # Settings come from the environment or from ${SEED_ENV_FILE:-tools/seed/.env} (untracked, chmod 600).
 # An explicit SEED_DB_URL in the environment overrides the env file.
 #   SEED_DB_URL    prod: the Supabase session pooler string (Dashboard -> Connect -> Session pooler,
-#                  port 5432, user postgres.<project-ref>; D-29). Local stack:
+#                  port 5432, user postgres.<project-ref>; D-29) ending in ?sslmode=require. A remote
+#                  target always uses TLS. Local stack:
 #                  postgresql://postgres:postgres@127.0.0.1:55322/postgres
 #   SEED_WORK_DIR  cache for the ~2 GB extract and the filtered files (default ~/.cache/kaucja-seed)
 #   SEED_PBF_URL   extract to download (default: Geofabrik Poland)
@@ -62,6 +63,40 @@ case "$target" in
   */*) db="${target#*/}"; db="${db%%\?*}" ;;
 esac
 log "Target: host ${host%%\?*}, database ${db:-postgres}"
+
+# TLS for every non-local target. libpq's default, sslmode=prefer, falls back to plaintext when anyone on
+# the path refuses TLS, which would expose the prod password or session. libpq takes a URL parameter
+# over the environment, and hostaddr over host. Loopback and unix sockets need no TLS.
+url_param() {
+  local query
+  case "$SEED_DB_URL" in *\?*) ;; *) return 0 ;; esac
+  query="&${SEED_DB_URL#*\?}&"
+  case "$query" in
+    *"&$1="*) query="${query##*&"$1"=}"; printf '%s' "${query%%&*}" ;;
+  esac
+}
+conn_host="$(url_param hostaddr)"
+[ -n "$conn_host" ] || conn_host="${PGHOSTADDR-}"
+[ -n "$conn_host" ] || conn_host="$(url_param host)"
+[ -n "$conn_host" ] || conn_host="${host%%\?*}"
+[ -n "$conn_host" ] || conn_host="${PGHOST-}"
+case "$conn_host" in
+  *,*) remote=1 ;;
+  '' | /* | %2[Ff]* | localhost | localhost:* | 127.0.0.1 | 127.0.0.1:* | ::1 | '[::1]' | '[::1]:'*)
+    remote=0 ;;
+  *) remote=1 ;;
+esac
+if [ "$remote" = 1 ]; then
+  ssl_mode="$(url_param sslmode)"
+  [ -n "$ssl_mode" ] || ssl_mode="${PGSSLMODE-}"
+  case "$ssl_mode" in
+    require | verify-ca | verify-full) ;;
+    '') export PGSSLMODE=require ;;
+    disable | allow | prefer) die "a remote target needs sslmode=require or verify-full, not $ssl_mode" ;;
+    *) die "a remote target needs sslmode=require or verify-full; the sslmode setting is not valid" ;;
+  esac
+fi
+unset conn_host remote ssl_mode
 sql 'select 1' >/dev/null
 
 # Filter values come from public.chains, the single source of truth for the whitelist (D-24).

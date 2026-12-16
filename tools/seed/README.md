@@ -7,8 +7,8 @@ SQL rules on small fixtures.
 ## What it does
 
 1. **Preflight.** It checks for osmium, psql and curl, and prints the target host and database name. It
-   never prints the connection string. It runs `select 1`, then reads the filter values from
-   `public.chains`.
+   never prints the connection string. A target other than loopback or a unix socket must use TLS (see
+   [TLS](#tls)). It runs `select 1`, then reads the filter values from `public.chains`.
 2. **Download.** It downloads `https://download.geofabrik.de/europe/poland/poland-latest.osm.pbf` (about
    2 GB) into `~/.cache/kaucja-seed`. `curl -z` skips the download when the cached copy is current. The
    file is checked against Geofabrik's published `.md5`, and the run stops on a mismatch.
@@ -73,6 +73,7 @@ Fill in `SEED_DB_URL` in `tools/seed/.env`. `.env` is gitignored, so never stage
 2. Choose **Session pooler**: port 5432, user `postgres.<project-ref>`, host
    `aws-1-eu-central-1.pooler.supabase.com`.
 3. Put the database password in place of `[YOUR-PASSWORD]`.
+4. Append `?sslmode=require` to the string, and keep the single quotes from `.env.example`.
 
 Use the **session pooler**, not the direct host. `db.<project-ref>.supabase.co` is IPv6-only on the free
 plan, and this machine has no IPv6, so psql would hang (D-29, Pitfall 9). The session pooler is IPv4 and
@@ -81,6 +82,25 @@ session settings, so do not use it.
 
 The script reads `${SEED_ENV_FILE:-tools/seed/.env}`. **An explicit `SEED_DB_URL` in the environment
 overrides the env file**, so a one-off target never falls back to prod by accident.
+
+### TLS
+
+libpq's default, `sslmode=prefer`, falls back to plaintext when anyone on the network path refuses TLS.
+On café or hotel Wi-Fi, that would expose the prod password or the session. So seed.sh checks the
+target before the first psql call:
+
+- **Loopback or a unix socket** (`127.0.0.1`, `localhost`, `::1`, an empty host or a socket path): no
+  check. The local stack runs without TLS.
+- **Any other host, with no `sslmode`** in the URL or in `PGSSLMODE`: seed.sh exports
+  `PGSSLMODE=require`. An older `.env` without `?sslmode=require` keeps working, over TLS.
+- **Any other host, with `sslmode` set to `require`, `verify-ca` or `verify-full`**: used as given.
+- **Any other host, with `disable`, `allow`, `prefer` or an unknown value**: the run stops before it
+  connects.
+
+The check follows libpq's precedence: a URL parameter beats the environment, `hostaddr` beats `host`,
+and a list of hosts counts as remote. `require` encrypts but does not check the server's certificate.
+`sslmode=verify-full&sslrootcert=<path>` with the CA certificate from the Supabase Dashboard (Database
+settings, SSL) also checks the server's identity. It has not been tried against the pooler yet.
 
 ## Local rehearsal
 
