@@ -69,7 +69,12 @@ bad="$(sql "select count(*) from public.chains c, unnest(c.wikidata || c.aliases
             where strpos(v, ',') > 0 or strpos(v, chr(10)) > 0 or v = ''")"
 [ "$bad" = 0 ] || die "$bad chain wikidata/alias values are empty or contain a comma or newline"
 wikidata="$(sql "select string_agg(distinct q, ',' order by q) from public.chains c, unnest(c.wikidata) q")"
-names="$(sql "select string_agg(distinct a, ',' order by a) from public.chains c, unnest(c.aliases) a")"
+# osmium matches tag values case-sensitively, but the SQL matches brand and name case-insensitively.
+# So osmium gets every alias as written plus its lower, upper and initcap spellings (LEWIATAN, groszek,
+# żabka), and the SQL decides. Any other mixed-case spelling still needs its own alias.
+names="$(sql "select string_agg(distinct v, ',' order by v)
+              from public.chains c, unnest(c.aliases) a,
+                   lateral (values (a), (lower(a)), (upper(a)), (initcap(a))) x(v)")"
 [ -n "$wikidata" ] && [ -n "$names" ] || die "public.chains has no wikidata ids or aliases"
 
 # Download (skipped when the cached copy is current), then check it against Geofabrik's published md5.
@@ -108,7 +113,7 @@ osmium tags-filter "$pbf" r/admin_level=4 -t -o "$work/admin4.osm.pbf" --overwri
 osmium export "$work/admin4.osm.pbf" --geometry-types=polygon -a type,id \
   -x print_record_separator=false -f geojsonseq -o "$work/admin4.geojsonseq" --overwrite
 
-# Points: chains by wikidata, brand or name (exact case), plus both machine schemes. The leading * on
+# Points: chains by wikidata, brand or name (case variants), plus both machine schemes. The leading * on
 # vending is a substring match, so list values like drinks;bottle_return are kept (A3).
 log "Filtering chains and bottle-return machines"
 osmium tags-filter "$pbf" "nwr/brand:wikidata=$wikidata" "nwr/brand=$names" "nwr/name=$names" \

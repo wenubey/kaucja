@@ -18,7 +18,11 @@ SQL rules on small fixtures.
    too: 51k lines and 341 MB instead of 22 lines and 7 MB. The SQL keeps only `boundary=administrative`
    relations with a known `teryt:terc`.
 4. **Points.** One `osmium tags-filter` pass keeps:
-   - every `brand:wikidata` Q-id, `brand` and `name` alias of `public.chains` (exact case)
+   - every `brand:wikidata` Q-id of `public.chains`
+   - every `brand` and `name` alias of `public.chains`, as written and in lower case, upper case and
+     initcap (`Lewiatan`, `lewiatan`, `LEWIATAN`). osmium matches values case-sensitively, so these
+     variants let the case-insensitive SQL match decide. Any other mixed-case spelling needs its own
+     alias.
    - `vending=*bottle_return` (substring match, so `drinks;bottle_return` is kept)
    - `recycling_type=reverse_vending_machine`
 
